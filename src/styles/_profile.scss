@@ -1,0 +1,494 @@
+@use 'mixins';
+.section-heading h2,
+.profile-aside h2 {
+  font-size: 16px;
+  letter-spacing: -0.025em;
+  font-weight: 600;
+}
+.tabs {
+  display: flex;
+  gap: 29px;
+  border-bottom: 1px solid #e0e5d9;
+  margin-bottom: 25px;
+}
+.tabs > button {
+  border: 0;
+  background: none;
+  padding: 0 0 15px;
+  color: #6e7c61;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  position: relative;
+  white-space: nowrap;
+  min-height: 42px;
+}
+.tabs > button.tab-active {
+  color: var(--green);
+  font-weight: 550;
+}
+.tabs > button::after {
+  content: '';
+  height: 2px;
+  background: var(--green);
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  transform: scaleX(0);
+  transition: transform 180ms var(--ease-out);
+}
+.tabs > button.tab-active::after {
+  transform: scaleX(1);
+}
+.profile-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 24px;
+  align-items: start;
+  animation: content-in 220ms var(--ease-out);
+}
+.profile-grid > div {
+  min-width: 0;
+}
+.profile-identity {
+  display: flex;
+  gap: 18px;
+  padding: 28px 29px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+.avatar-large {
+  width: 70px;
+  height: 70px;
+  font-size: 25px;
+}
+.profile-identity h2 {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.profile-identity p {
+  font-size: 13px;
+  color: #69795c;
+  overflow-wrap: anywhere;
+  margin-top: 3px;
+}
+.role-label {
+  display: inline-block;
+  font-size: 10px;
+  color: #5b7249;
+  background: #f1f5e9;
+  padding: 4px 7px;
+  border-radius: 4px;
+  margin-top: 9px;
+}
+.profile-fields {
+  padding: 27px 29px;
+}
+.profile-fields .section-heading {
+  margin-bottom: 23px;
+  align-items: baseline;
+}
+.two-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 19px;
+  margin-bottom: 21px;
+}
+.profile-fields > .field {
+  margin-bottom: 12px;
+}
+.profile-fields .field-hint {
+  font-size: 11px;
+}
+.panel-footer {
+  padding: 20px 29px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  background: #fdfefb;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+.panel-footer > .muted {
+  font-size: 11px;
+  max-width: 150px;
+  line-height: 1.7;
+}
+.panel-footer .button {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.profile-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+.account-security {
+  padding: 23px 21px 1px;
+}
+.account-security h2 {
+  font-size: 14px;
+  margin-bottom: 9px;
+}
+.summary-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  background: none;
+  border: 0;
+  width: 100%;
+  text-align: left;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--line);
+}
+.summary-row:last-child {
+  border-bottom: 0;
+}
+.summary-row > svg:first-child {
+  color: #71885e;
+  width: 18px;
+  margin-top: 1px;
+}
+.summary-row > span {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.summary-row strong {
+  font-size: 12px;
+  font-weight: 550;
+}
+.summary-row small {
+  font-size: 11px;
+  color: #6b7a5e;
+  overflow-wrap: anywhere;
+}
+.summary-row > svg:last-child {
+  color: #6c8359;
+  margin-top: 4px;
+}
+.service-panel {
+  margin-top: 22px;
+  padding: 19px 27px;
+}
+.service-panel h2 {
+  font-size: 14px;
+}
+.service-panel > .muted {
+  font-size: 12px;
+  margin-top: 12px;
+}
+.service-panel .notice {
+  margin-top: 10px;
+  font-size: 12px;
+}
+.service-data {
+  margin: 12px 0 3px;
+  display: flex;
+  gap: 22px;
+  flex-wrap: wrap;
+}
+.service-data > div {
+  min-width: 0;
+}
+.service-data dt {
+  font-size: 11px;
+  color: #6b785e;
+}
+.service-data dd {
+  font-size: 12px;
+  margin: 7px 0 0;
+  overflow-wrap: anywhere;
+}
+.security-main {
+  padding: 28px;
+}
+.security-main > .section-heading {
+  margin-bottom: 10px;
+  align-items: start;
+}
+.security-setting {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 26px 0;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.security-setting > svg {
+  color: #6e855a;
+  align-self: flex-start;
+}
+.security-setting > div {
+  flex: 1;
+  min-width: 160px;
+}
+.security-setting h3 {
+  font-size: 14px;
+  font-weight: 550;
+}
+.security-setting p {
+  font-size: 12px;
+  color: #6b795e;
+  margin-top: 6px;
+}
+.security-setting .button {
+  font-size: 12px;
+  padding: 10px 12px;
+}
+.preferences-panel {
+  padding: 28px;
+}
+.preference-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 27px 0;
+  border-bottom: 1px solid var(--line);
+}
+.preference-row h3 {
+  font-size: 14px;
+  font-weight: 550;
+}
+.preference-row p {
+  font-size: 12px;
+  color: #6e7a62;
+  margin-top: 5px;
+}
+.segmented {
+  display: flex;
+  gap: 3px;
+  background: #f2f4ef;
+  border-radius: 7px;
+  padding: 3px;
+}
+.segmented button {
+  border: 0;
+  background: none;
+  font-size: 12px;
+  padding: 11px;
+  border-radius: 5px;
+  color: #677859;
+  min-height: 40px;
+}
+.segmented button.selected {
+  background: #fff;
+  color: #3c5b31;
+  box-shadow: 0 1px 3px #233e2510;
+}
+.preferences-panel > .notice {
+  margin-top: 22px;
+  font-size: 12px;
+}
+.density-compact .profile-fields {
+  padding-block: 20px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .summary-row:hover strong {
+    color: var(--green);
+  }
+}
+@include mixins.above(1500px) {
+  .profile-grid {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+}
+@include mixins.below(1200px) {
+  .profile-grid {
+    grid-template-columns: minmax(0, 1fr) 260px;
+    gap: 18px;
+  }
+  .profile-fields,
+  .profile-identity {
+    padding-inline: 23px;
+  }
+  .panel-footer {
+    padding-inline: 23px;
+    flex-wrap: wrap;
+  }
+  .panel-footer > .muted {
+    max-width: none;
+  }
+  .account-security {
+    padding-inline: 17px;
+  }
+  .preference-row {
+    flex-wrap: wrap;
+  }
+}
+@include mixins.below(1050px) {
+  .profile-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .profile-aside {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+  }
+  .security-setting > .button {
+    margin-left: 38px;
+  }
+}
+@include mixins.below(760px) {
+  .profile-grid {
+    gap: 20px;
+  }
+  .tabs {
+    gap: 27px;
+  }
+  .tabs > button {
+    font-size: 13px;
+  }
+  .security-setting > .button {
+    margin-left: 0;
+  }
+}
+@include mixins.below(560px) {
+  .tabs {
+    gap: 22px;
+    margin-bottom: 20px;
+  }
+  .tabs > button {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .tabs svg {
+    width: 16px;
+  }
+  .profile-identity {
+    padding: 24px 21px;
+    gap: 14px;
+  }
+  .avatar-large {
+    height: 57px;
+    width: 57px;
+    font-size: 20px;
+  }
+  .profile-identity h2 {
+    font-size: 18px;
+  }
+  .profile-identity p {
+    font-size: 12px;
+  }
+  .profile-fields {
+    padding: 23px 21px;
+  }
+  .profile-fields .section-heading {
+    align-items: start;
+    margin-bottom: 21px;
+  }
+  .profile-fields .section-heading > .muted {
+    font-size: 10px;
+    max-width: 105px;
+    text-align: right;
+  }
+  .two-fields {
+    gap: 17px;
+    grid-template-columns: 1fr;
+    margin-bottom: 17px;
+  }
+  .panel-footer {
+    padding: 18px 21px;
+    gap: 13px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .panel-footer > .muted {
+    font-size: 11px;
+  }
+  .panel-footer .button {
+    width: 100%;
+    font-size: 12px;
+  }
+  .profile-aside {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .account-security {
+    padding: 23px 21px 0;
+  }
+  .account-security h2 {
+    font-size: 15px;
+  }
+  .summary-row {
+    padding-block: 20px;
+  }
+  .summary-row strong {
+    font-size: 13px;
+  }
+  .summary-row small {
+    font-size: 12px;
+  }
+  .service-panel {
+    padding: 18px 21px;
+    margin-top: 18px;
+  }
+  .service-panel .notice {
+    font-size: 11px;
+  }
+  .security-main,
+  .preferences-panel {
+    padding: 23px 21px;
+  }
+  .security-main > .section-heading h2,
+  .preferences-panel > .section-heading h2 {
+    font-size: 16px;
+  }
+  .security-setting {
+    gap: 12px;
+    padding-block: 23px;
+  }
+  .security-setting > div {
+    min-width: 160px;
+  }
+  .security-setting .button {
+    margin-left: 34px;
+    font-size: 12px;
+  }
+  .preference-row {
+    gap: 16px;
+    padding-block: 23px;
+  }
+  .preference-row h3 {
+    font-size: 13px;
+  }
+  .preference-row p {
+    font-size: 12px;
+  }
+  .segmented button {
+    padding: 10px 12px;
+  }
+}
+@include mixins.below(380px) {
+  .tabs {
+    gap: 15px;
+  }
+  .tabs > button {
+    font-size: 11px;
+    gap: 5px;
+  }
+  .tabs svg {
+    width: 14px;
+  }
+}
+.tabs {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.security-main > .notice {
+  margin-top: 20px;
+}
+
+.preference-value {
+  font-size: 13px;
+  color: var(--muted);
+}

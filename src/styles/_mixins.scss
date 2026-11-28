@@ -1,0 +1,10 @@
+@mixin below($width) {
+  @media (max-width: $width) {
+    @content;
+  }
+}
+@mixin above($width) {
+  @media (min-width: $width) {
+    @content;
+  }
+}

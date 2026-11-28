@@ -1,0 +1,13 @@
+$primary: #16583f;
+$sidebar-width: 270px;
+$panel-radius: 14px;
+:root {
+  --green: #{$primary};
+  --green-dark: #103f30;
+  --lime: #ebf6d9;
+  --muted: #697366;
+  --line: #e6eae4;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --radius: #{$panel-radius};
+  --sidebar: #{$sidebar-width};
+}
