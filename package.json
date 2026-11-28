@@ -7,11 +7,18 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "test": "node --experimental-vm-modules --test --test-isolation=none tests/auth.test.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "theme:build": "sass --no-source-map ../time-contour-backend/docker/keycloak/themes/time-contour/login/resources/scss/time-contour.scss ../time-contour-backend/docker/keycloak/themes/time-contour/login/resources/css/time-contour.css",
     "preview": "vite preview"
   },
   "dependencies": {
+    "keycloak-js": "^26.2.5",
+    "lucide-react": "^1.83.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -26,6 +33,8 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "sass": "^1.108.2",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.73.0",
     "vite": "^8.4.0"

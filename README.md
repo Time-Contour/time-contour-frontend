@@ -1,75 +1,107 @@
-# React + TypeScript + Vite
+# Контур сроков — фронтенд
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React, TypeScript, Vite, React Router, SCSS и официальный адаптер `keycloak-js`.
 
-Currently, two official plugins are available:
+## Запуск
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```powershell
+npm ci
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Открыть http://localhost:5173. Keycloak должен работать на http://localhost:8081,
+бэкенд — на http://localhost:8080. Фронтенд обращается к этому адресу напрямую.
+Параметры окружения перечислены в `.env.example`;
+при необходимости скопируйте его в `.env.local`. Секрет клиента фронтенду не нужен.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Структура
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+| Каталог          | Назначение                                                            |
+| ---------------- | --------------------------------------------------------------------- |
+| `src/app`        | Маршруты, защита страниц и конфигурация навигации                     |
+| `src/auth`       | Экземпляр Keycloak, состояние сессии, `useAuth` и данные пользователя |
+| `src/api`        | HTTP-клиент и запросы к API пользователей                             |
+| `src/layouts`    | Общий макет приложения и боковое меню                                 |
+| `src/pages`      | Страницы входа, главная, личный кабинет и рабочие разделы             |
+| `src/components` | Общие UI-компоненты, логотип и иллюстрации                            |
+| `src/hooks`      | Загрузка профиля и настройки плотности интерфейса                     |
+| `src/styles`     | SCSS-модули, переменные, адаптивные миксины и базовые стили           |
 
+Компоненты разделены по ответственности. Страницы собирают панели и общие компоненты;
+сетевые запросы и работа с авторизацией находятся в отдельных модулях.
+Точка входа `src/main.tsx` показывает экран загрузки и один раз инициализирует Keycloak
+до запуска BrowserRouter, чтобы адаптер успел обработать callback авторизации.
+
+## Авторизация
+
+`src/auth/session.ts` использует методы адаптера `login`, `register`, `logout` и
+`updateToken`. Изменение профиля, пароля и почты открывает соответствующую форму
+Keycloak через `login({ action })`. `useAuth` подписывает React на события сессии.
+
+`src/api/client.ts` обновляет токен перед GET-запросом и повторяет запрос один раз
+после HTTP 401 с принудительным обновлением токена. HTTP 403 не вызывает повтор.
+
+Используется Authorization Code Flow с PKCE S256. Токенами и протоколом управляет
+адаптер. Приложение не сохраняет токены в localStorage или sessionStorage.
+Данные из токена нужны для интерфейса; права доступа проверяет бэкенд.
+Обновление сессии выполняется перед запросами и по событию `onTokenExpired`.
+При перезагрузке вход восстанавливается через SSO. Для проверки сессии без полного
+перехода страницы используется `public/silent-check-sso.html`; браузеры с блокировкой
+сторонних cookies могут использовать обычный SSO-переход.
+
+Адрес API задаётся через `VITE_API_URL`; по умолчанию это `http://localhost:8080`.
+В DevTools запрос профиля должен иметь URL `http://localhost:8080/api/v1/users/me`.
+Прокси `/api` не используется. Бэкенд разрешает CORS для `http://localhost:5173`;
+для другой среды origin задаётся серверной переменной `FRONTEND_ORIGINS`.
+
+Клиент Keycloak `time-contour-frontend`: public client, Standard Flow включён,
+PKCE S256. Для локальной разработки redirect URI — `http://localhost:5173/*`,
+Web Origin — `http://localhost:5173`, post logout redirect URI —
+`http://localhost:5173/login`. Для silent SSO разрешён также redirect
+`http://localhost:5173/silent-check-sso.html`. Access token должен включать audience
+`time-contour-backend`; пользователям нужна роль `USER` или `ADMIN`.
+
+Подтверждение почты и восстановление пароля письмом отключены в настройках realm.
+Забытый пароль сбрасывает администратор. Бэкенд пока предоставляет профиль
+`GET /api/v1/users/me`; остальные рабочие разделы отображают заглушки.
+
+## Проверка
+
+```powershell
+npm run build
+npm run lint
+npm test
+npm run format:check
 ```
+
+Тесты проверяют интеграцию приложения с подменённым адаптером: однократную
+инициализацию, события сессии, ошибки обновления, HTTP 401/403 и отмену запросов.
+В браузере проверены переходы из приложения к формам входа и регистрации Keycloak.
+Завершение входа и изменение аккаунта требуют проверки с учётной записью пользователя.
+
+`npm run format` форматирует исходники и конфигурацию через Prettier.
+Все стили приложения находятся в SCSS; `main.scss` подключает модули через `@use`.
+Иконки интерфейса взяты из Lucide и проходят через типизированный компонент `Icon`.
+
+## Оформление Keycloak
+
+Формы входа, регистрации, изменения пароля, почты и профиля обслуживает Keycloak.
+Они используют общую тему `time-contour` из соседнего репозитория бэкенда.
+Приложение не принимает пароль и не обращается к административному API из браузера.
+
+Тема наследует стандартные шаблоны и их проверку полей. Её исходные стили находятся в
+`time-contour-backend/docker/keycloak/themes/time-contour/login/resources/scss`.
+После изменения стилей выполнить `npm run theme:build` в папке фронтенда.
+
+Чтобы подключить тему и настроить доступные пользователю поля имени и фамилии,
+запустить из Windows PowerShell:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ..\time-contour-backend\Enable-Auth.ps1
+```
+
+Скрипт подключает каталог темы к контейнеру
+Keycloak и выбирает её в настройках realm. При работе с другой средой сначала
+указать её URL и параметры в `Configure-Keycloak.ps1`.
+
+Документация адаптера: https://www.keycloak.org/securing-apps/javascript-adapter
