@@ -38,27 +38,29 @@ export function Sidebar({ user, loading, notify }: SidebarProps) {
         ))}
       </nav>
       <div className="sidebar-bottom">
-        <NavLink
-          className={({ isActive }) => `account-link ${isActive ? 'account-selected' : ''}`}
-          to="/profile"
-          aria-label="Открыть личный кабинет"
-        >
-          <span className="avatar avatar-small">{profileInitials(user)}</span>
-          <span className="account-copy">
-            <strong>{loading && !user ? 'Загрузка профиля…' : profileName(user)}</strong>
-            <small>{user?.email || 'Личный кабинет'}</small>
-          </span>
-          <Icon name="settings" size={16} />
-        </NavLink>
-        <button
-          className="sidebar-logout"
-          onClick={() =>
-            void logout().catch(() => notify('Не удалось завершить выход. Повторите попытку.'))
-          }
-        >
-          <Icon name="logout" size={16} />
-          Выйти из аккаунта
-        </button>
+        <div className="account-row">
+          <NavLink
+            className={({ isActive }) => `account-link ${isActive ? 'account-selected' : ''}`}
+            to="/profile"
+            aria-label="Открыть личный кабинет"
+          >
+            <span className="avatar avatar-small">{profileInitials(user)}</span>
+            <span className="account-copy">
+              <strong>{loading && !user ? 'Загрузка профиля…' : profileName(user)}</strong>
+              <small>{user?.email || 'Личный кабинет'}</small>
+            </span>
+          </NavLink>
+          <button
+            className="icon-button sidebar-logout"
+            aria-label="Выйти из аккаунта"
+            title="Выйти из аккаунта"
+            onClick={() =>
+              void logout().catch(() => notify('Не удалось завершить выход. Повторите попытку.'))
+            }
+          >
+            <Icon name="logout" size={16} />
+          </button>
+        </div>
       </div>
     </>
   )

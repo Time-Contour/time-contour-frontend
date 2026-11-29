@@ -6,6 +6,11 @@
   margin-bottom: 24px;
   border-bottom: 1px solid var(--line);
   overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 .tabs > button {
   display: flex;
@@ -37,6 +42,7 @@
   grid-template-columns: minmax(0, 1fr) 255px;
   align-items: start;
   gap: 22px;
+  animation: content-enter 260ms var(--ease-out) both;
 }
 .profile-grid > div {
   min-width: 0;
@@ -126,37 +132,6 @@
 .summary-row small {
   font-size: 10px;
   color: var(--muted);
-  overflow-wrap: anywhere;
-}
-.service-panel {
-  margin-top: 22px;
-  padding: 22px 27px;
-}
-.service-panel h2 {
-  font-size: 13px;
-}
-.service-panel .notice,
-.service-panel > .muted {
-  margin-top: 13px;
-}
-.service-data {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
-  margin: 17px 0 0;
-  padding-top: 18px;
-  border-top: 1px solid var(--line);
-}
-.service-data > div {
-  min-width: 0;
-}
-.service-data dt {
-  color: var(--muted);
-  font-size: 11px;
-}
-.service-data dd {
-  margin: 8px 0 0;
-  font-size: 12px;
   overflow-wrap: anywhere;
 }
 .security-main,
@@ -279,7 +254,6 @@
     flex-direction: column;
     align-items: stretch;
   }
-  .service-panel,
   .security-main,
   .preferences-panel {
     padding: 21px;

@@ -96,7 +96,7 @@ export function AppLayout() {
             </button>
           </div>
         </header>
-        <main id="main-content" className="main-content" tabIndex={-1}>
+        <main key={route} id="main-content" className="main-content" tabIndex={-1}>
           <div className="page-heading">
             <div>
               <h1>{pageTitle(route)}</h1>
@@ -108,16 +108,6 @@ export function AppLayout() {
                     : 'Управление работами и сроками команды.'}
               </p>
             </div>
-            {route === '/profile' && (
-              <button
-                className="button button-secondary"
-                onClick={reloadProfile}
-                disabled={profileLoading}
-              >
-                <Icon name="refresh" size={15} />
-                Обновить данные
-              </button>
-            )}
           </div>
           {profileError && (
             <div className="notice notice-error profile-error" role="alert">

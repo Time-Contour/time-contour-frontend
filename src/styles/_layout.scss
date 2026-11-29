@@ -370,3 +370,85 @@
     gap: 6px;
   }
 }
+
+// Keep account navigation and logout as separate keyboard targets.
+.account-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-top: 1px solid var(--line);
+}
+.account-row .account-link {
+  flex: 1;
+  min-width: 0;
+  border-top: 0;
+}
+.account-row .sidebar-logout {
+  width: 40px;
+  min-height: 40px;
+  padding: 10px;
+  justify-content: center;
+}
+.main-content {
+  animation: content-enter 280ms var(--ease-out) both;
+}
+body:has(.mobile-drawer[open]) {
+  overflow: hidden;
+}
+@keyframes content-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (max-width: 760px) {
+  .mobile-drawer {
+    opacity: 0;
+    transform: translateX(-100%);
+    transition:
+      transform 280ms var(--ease-out),
+      opacity 280ms ease,
+      display 280ms allow-discrete,
+      overlay 280ms allow-discrete;
+  }
+  .mobile-drawer[open] {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  .mobile-drawer::backdrop {
+    opacity: 0;
+    transition:
+      opacity 280ms ease,
+      display 280ms allow-discrete,
+      overlay 280ms allow-discrete;
+  }
+  .mobile-drawer[open]::backdrop {
+    opacity: 1;
+  }
+  @starting-style {
+    .mobile-drawer[open] {
+      opacity: 0;
+      transform: translateX(-100%);
+    }
+    .mobile-drawer[open]::backdrop {
+      opacity: 0;
+    }
+  }
+  .drawer-inner {
+    height: auto;
+    min-height: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-drawer,
+  .mobile-drawer::backdrop,
+  .main-content,
+  .profile-grid {
+    animation: none;
+    transition: none;
+  }
+}

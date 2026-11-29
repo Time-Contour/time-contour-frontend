@@ -6,7 +6,6 @@ import { useAppLayout } from '../../layouts/useAppLayout'
 import { ProfileDetails } from './ProfileDetails'
 import { SecuritySettings } from './SecuritySettings'
 import { PreferencesSettings } from './PreferencesSettings'
-import { ServiceProfile } from './ServiceProfile'
 import { ProfileAside } from './ProfileAside'
 import { ProfileTabs } from './ProfileTabs'
 import { parseProfileTab } from './profile-tabs'
@@ -42,7 +41,6 @@ export function ProfilePage() {
           {tab === 'profile' ? (
             <>
               <ProfileDetails user={user} pending={pending} action={action} />
-              <ServiceProfile />
             </>
           ) : tab === 'security' ? (
             <SecuritySettings user={user} pending={pending} action={action} />
