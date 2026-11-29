@@ -17,7 +17,7 @@
 }
 .overview-profile > .muted {
   margin-top: 6px;
-  font-size: 13px;
+  font-size: var(--font-body);
   overflow-wrap: anywhere;
 }
 .overview-details {
@@ -29,11 +29,11 @@
   gap: 20px;
 }
 .overview-details dt {
-  font-size: 11px;
+  font-size: var(--font-caption);
   color: var(--muted);
 }
 .overview-details dd {
-  font-size: 13px;
+  font-size: var(--font-body);
   margin: 7px 0 0;
   overflow-wrap: anywhere;
 }
@@ -49,7 +49,7 @@
   position: relative;
   overflow: hidden;
   padding: 23px 25px;
-  background: #253d6c;
+  background: #174d36;
   color: #f2f6ff;
 }
 .clock-meta {
@@ -58,7 +58,7 @@
   justify-content: space-between;
   position: relative;
   z-index: 1;
-  font-size: 12px;
+  font-size: var(--font-small);
   color: #cfddf5;
 }
 .clock-time {
@@ -75,7 +75,7 @@
 .desk-clock-face > p {
   position: relative;
   z-index: 1;
-  font-size: 12px;
+  font-size: var(--font-small);
   color: #d3dff3;
   margin-top: 5px;
   text-transform: capitalize;
@@ -106,14 +106,14 @@
   flex-wrap: wrap;
   gap: 8px;
   padding: 15px 20px;
-  font-size: 11px;
+  font-size: var(--font-caption);
   color: var(--secondary);
 }
 .clock-zone {
   margin-left: auto;
   font-family: var(--mono);
   color: var(--muted);
-  font-size: 9px;
+  font-size: var(--font-caption);
   overflow-wrap: anywhere;
 }
 .workspace-index {
@@ -124,7 +124,7 @@
 }
 .table-count {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: var(--font-caption);
   color: var(--muted);
   white-space: nowrap;
 }
@@ -139,13 +139,13 @@
   background: var(--surface-inset);
   padding: 11px 25px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: var(--font-caption);
   border-block: 1px solid var(--line);
 }
 .workspace-row {
   padding: 19px 25px;
   border-bottom: 1px solid var(--line);
-  font-size: 12px;
+  font-size: var(--font-small);
 }
 .workspace-row:last-child {
   border-bottom: 0;
@@ -157,7 +157,7 @@
   min-width: 0;
 }
 .workspace-row-title strong {
-  font-size: 13px;
+  font-size: var(--font-body);
   font-weight: 500;
 }
 .workspace-row-title svg,
@@ -166,7 +166,7 @@
 }
 .workspace-state {
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--font-caption);
 }
 .home-account-link {
   display: flex;
@@ -174,7 +174,7 @@
   gap: 10px;
   padding: 21px 1px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--font-caption);
 }
 .home-account-link p {
   flex: 1;
@@ -239,7 +239,7 @@
     gap: 9px;
   }
   .workspace-state {
-    font-size: 10px;
+    font-size: var(--font-caption);
   }
   .home-account-link {
     flex-wrap: wrap;

@@ -16,7 +16,7 @@
 }
 .empty-section > p {
   max-width: 48ch;
-  font-size: 13px;
+  font-size: var(--font-body);
   color: var(--muted);
   margin: 14px 0 24px;
 }

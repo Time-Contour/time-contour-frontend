@@ -23,7 +23,6 @@ export function Sidebar({ user, loading, notify }: SidebarProps) {
           <strong>Рабочее пространство</strong>
           <span>Контур сроков</span>
         </div>
-        <Icon name="chevron" size={14} />
       </div>
       <nav aria-label="Основная навигация">
         {navigation.map((item) => (
@@ -32,10 +31,17 @@ export function Sidebar({ user, loading, notify }: SidebarProps) {
             to={item.path}
             className={({ isActive }) => `nav-item ${isActive ? 'is-active' : ''}`}
           >
-            <Icon name={item.icon} size={18} />
+            <Icon name={item.icon} size={22} />
             <span>{item.label}</span>
           </NavLink>
         ))}
+        <NavLink
+          to="/profile"
+          className={({ isActive }) => `nav-item profile-nav ${isActive ? 'is-active' : ''}`}
+        >
+          <Icon name="user" size={21} />
+          <span>Личный кабинет</span>
+        </NavLink>
       </nav>
       <div className="sidebar-bottom">
         <div className="account-row">

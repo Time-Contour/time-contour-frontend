@@ -22,7 +22,7 @@
   border: 0;
   background: transparent;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-small);
   white-space: nowrap;
 }
 .tabs > button.tab-active {
@@ -31,7 +31,7 @@
 .tabs > button.tab-active::after {
   position: absolute;
   content: '';
-  bottom: -1px;
+  bottom: 0;
   left: 0;
   right: 0;
   height: 2px;
@@ -39,9 +39,11 @@
 }
 .profile-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 255px;
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: 22px;
+  width: 100%;
+  max-width: 880px;
   animation: content-enter 260ms var(--ease-out) both;
 }
 .profile-grid > div {
@@ -59,7 +61,7 @@
   overflow-wrap: anywhere;
 }
 .profile-identity p {
-  font-size: 12px;
+  font-size: var(--font-small);
   color: var(--muted);
   margin-top: 5px;
   overflow-wrap: anywhere;
@@ -88,51 +90,10 @@
   border-top: 1px solid var(--line);
 }
 .panel-footer > .muted {
-  font-size: 11px;
+  font-size: var(--font-small);
 }
 .panel-footer .button {
-  font-size: 11px;
-}
-.account-security {
-  padding: 22px 20px 0;
-}
-.account-security h2 {
-  font-size: 13px;
-  margin-bottom: 6px;
-}
-.summary-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  background: transparent;
-  text-align: left;
-  width: 100%;
-  padding: 22px 0;
-}
-.summary-row:last-child {
-  border-bottom: 0;
-}
-.summary-row > span {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.summary-row > svg {
-  color: var(--muted);
-  width: 17px;
-}
-.summary-row strong {
-  font-size: 11px;
-  font-weight: 500;
-}
-.summary-row small {
-  font-size: 10px;
-  color: var(--muted);
-  overflow-wrap: anywhere;
+  font-size: var(--font-small);
 }
 .security-main,
 .preferences-panel {
@@ -157,17 +118,17 @@
 }
 .security-setting h3,
 .preference-row h3 {
-  font-size: 13px;
+  font-size: var(--font-body);
   font-weight: 500;
 }
 .security-setting p,
 .preference-row p {
-  font-size: 12px;
+  font-size: var(--font-small);
   color: var(--muted);
   margin-top: 6px;
 }
 .security-setting .button {
-  font-size: 11px;
+  font-size: var(--font-small);
 }
 .security-main > .notice,
 .preferences-panel > .notice {
@@ -183,7 +144,7 @@
   flex-wrap: wrap;
 }
 .preference-value {
-  font-size: 12px;
+  font-size: var(--font-small);
   color: var(--secondary);
 }
 .segmented {
@@ -201,7 +162,7 @@
   border-radius: 4px;
   background: transparent;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--font-small);
 }
 .segmented button.selected {
   background: var(--surface-raised);
@@ -216,16 +177,13 @@
   .profile-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .profile-aside {
-    display: none;
-  }
 }
 @include mixins.below(560px) {
   .tabs {
     gap: 23px;
   }
   .tabs > button {
-    font-size: 11px;
+    font-size: var(--font-small);
     gap: 6px;
   }
   .tabs svg {
@@ -258,10 +216,70 @@
   .preferences-panel {
     padding: 21px;
   }
-  .service-data {
-    grid-template-columns: 1fr;
-  }
   .security-setting > .button {
     margin-left: 35px;
+  }
+}
+
+.profile-data {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin: 0;
+  dt {
+    font-size: var(--font-small);
+    color: var(--muted);
+  }
+  dd {
+    margin: 8px 0 0;
+    font-size: 1rem;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+  .profile-data-email {
+    grid-column: 1 / -1;
+  }
+}
+.profile-identity {
+  min-width: 0;
+}
+.profile-identity h2 {
+  min-width: 0;
+}
+.tabs > button {
+  font-size: var(--font-body);
+  min-height: 44px;
+}
+.tabs > button:focus-visible {
+  outline-offset: -3px;
+}
+.panel-footer {
+  flex-wrap: wrap;
+}
+.panel-footer .button,
+.security-setting .button {
+  font-size: var(--font-body);
+}
+.security-main h2,
+.preferences-panel h2,
+.profile-fields h3 {
+  font-size: var(--font-section);
+}
+.security-setting > div {
+  min-width: 0;
+  flex-basis: 180px;
+}
+@media (max-width: 560px) {
+  .profile-data {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .profile-identity,
+  .profile-fields,
+  .panel-footer {
+    padding: 24px;
+  }
+  .security-setting > .button {
+    margin-left: 0;
+    width: 100%;
   }
 }

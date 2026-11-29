@@ -41,7 +41,7 @@
   background: var(--surface);
   border-radius: 7px;
   color: var(--secondary);
-  font-size: 11px;
+  font-size: var(--font-caption);
   font-weight: 600;
 }
 .workspace-switch > div {
@@ -50,14 +50,14 @@
 }
 .workspace-switch strong {
   display: block;
-  font-size: 11px;
+  font-size: var(--font-caption);
   font-weight: 500;
 }
 .workspace-switch div > span {
   display: block;
   margin-top: 4px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: var(--font-caption);
 }
 .workspace-switch > svg {
   color: var(--muted);
@@ -77,7 +77,7 @@
   border: 1px solid transparent;
   border-radius: 7px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-body);
 }
 .nav-item.is-active {
   color: var(--accent);
@@ -108,14 +108,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 500;
-  font-size: 11px;
+  font-size: var(--font-caption);
 }
 .account-copy small {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--muted);
-  font-size: 10px;
+  font-size: var(--font-caption);
 }
 .account-link > svg {
   color: var(--muted);
@@ -130,7 +130,7 @@
   border-radius: 7px;
   background: transparent;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--font-caption);
   text-align: left;
 }
 .main-layout {
@@ -142,7 +142,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 66px;
+  min-height: 66px;
   padding: 0 30px;
   border-bottom: 1px solid var(--line);
   gap: 15px;
@@ -159,7 +159,7 @@
   align-items: center;
   gap: 12px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--font-caption);
 }
 .breadcrumb > span {
   color: var(--secondary);
@@ -167,7 +167,7 @@
 .topbar-date {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
-  font-size: 11px;
+  font-size: var(--font-caption);
   color: var(--muted);
   white-space: nowrap;
 }
@@ -191,18 +191,18 @@
   line-height: 1.25;
 }
 .page-heading p {
-  font-size: 12px;
+  font-size: var(--font-small);
   color: var(--muted);
   margin-top: 10px;
 }
 .page-heading .button {
-  font-size: 11px;
+  font-size: var(--font-caption);
 }
 .page-footer {
   margin-top: auto;
   padding: 32px 0 23px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--font-caption);
 }
 .skip-link {
   position: fixed;
@@ -240,15 +240,15 @@
 }
 @include mixins.above(1500px) {
   .main-content {
-    padding: 40px 42px 0;
+    padding: 32px 32px 0;
   }
   .topbar {
-    padding-inline: 42px;
+    padding-inline: 32px;
   }
 }
 @include mixins.below(1050px) {
   :root {
-    --sidebar: 212px;
+    --sidebar: 232px;
   }
   .main-content {
     padding-inline: 24px;
@@ -268,7 +268,7 @@
     gap: 7px;
   }
   .workspace-switch strong {
-    font-size: 10px;
+    font-size: var(--font-caption);
   }
 }
 @include mixins.below(760px) {
@@ -287,14 +287,14 @@
     min-height: 100dvh;
   }
   .topbar {
-    height: 62px;
+    min-height: 62px;
     padding: 0 16px;
   }
   .topbar-end {
     gap: 8px;
   }
   .breadcrumb {
-    font-size: 11px;
+    font-size: var(--font-caption);
   }
   .breadcrumb > svg,
   .breadcrumb > span {

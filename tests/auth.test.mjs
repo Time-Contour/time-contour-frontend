@@ -278,3 +278,44 @@ test('display names and initials use backend fields and explicit empty states', 
   assert.equal(display.profileName(null), 'Профиль пользователя')
   assert.equal(display.profileInitials({ firstName: null, lastName: null }), '—')
 })
+
+test('session card reads only permitted session time and uses explicit device fallbacks', async () => {
+  const source = ts.transpileModule(
+    await readFile(new URL('../src/auth/session-details.ts', import.meta.url), 'utf8'),
+    {
+      compilerOptions: { target: ts.ScriptTarget.ES2023, module: ts.ModuleKind.ESNext },
+    },
+  ).outputText
+  const claims = new Proxy(
+    { auth_time: 1700000000 },
+    {
+      get(target, name) {
+        assert.equal(name, 'auth_time', 'session display must not read personal claims')
+        return target[name]
+      },
+    },
+  )
+  const adapterValue = { authenticated: true, tokenParsed: claims }
+  const context = vm.createContext({})
+  const adapter = new vm.SyntheticModule(
+    ['keycloak'],
+    function () {
+      this.setExport('keycloak', adapterValue)
+    },
+    { context },
+  )
+  const module = new vm.SourceTextModule(source, { context })
+  await module.link(() => adapter)
+  await module.evaluate()
+  assert.equal(module.namespace.currentSessionDetails().authenticatedAt, '2023-11-14T22:13:20.000Z')
+  adapterValue.tokenParsed = {}
+  assert.equal(module.namespace.currentSessionDetails().authenticatedAt, null)
+  adapterValue.tokenParsed = { auth_time: Infinity }
+  assert.equal(module.namespace.currentSessionDetails().authenticatedAt, null)
+  assert.equal(module.namespace.currentDevice('Mozilla Windows Chrome/130.0'), 'Chrome · Windows')
+  assert.equal(
+    module.namespace.currentDevice('Mozilla Windows Chrome/130.0 Edg/130.0'),
+    'Edge · Windows',
+  )
+  assert.equal(module.namespace.currentDevice('unknown'), 'Браузер')
+})

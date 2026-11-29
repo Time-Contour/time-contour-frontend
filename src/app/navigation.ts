@@ -1,5 +1,5 @@
 export const navigation = [
-  { path: '/home', label: 'Главная', icon: 'grid' },
+  { path: '/home', label: 'Главная', icon: 'home' },
   { path: '/works', label: 'Работы', icon: 'works' },
   { path: '/departments', label: 'Отделы', icon: 'users' },
   { path: '/risks', label: 'Риски', icon: 'risk' },

@@ -1,5 +1,9 @@
 import {
   ArrowRight,
+  House,
+  Monitor,
+  Search,
+  KeyRound,
   BriefcaseBusiness,
   CalendarDays,
   ChartNoAxesColumnIncreasing,
@@ -25,6 +29,10 @@ import {
 
 const icons = {
   grid: LayoutGrid,
+  home: House,
+  monitor: Monitor,
+  search: Search,
+  key: KeyRound,
   works: BriefcaseBusiness,
   users: UsersRound,
   risk: CircleAlert,

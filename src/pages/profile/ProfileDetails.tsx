@@ -3,57 +3,60 @@ import { Icon } from '../../components/ui/Icon'
 import { Button } from '../../components/ui/Button'
 import type { AccountAction } from '../../auth/session'
 import type { UserProfile } from '../../api/users'
+
 type ActionProps = {
   user: UserProfile | null
   pending: boolean
   action: (name: AccountAction) => Promise<void>
 }
-
 export function ProfileDetails({ user, pending, action }: ActionProps) {
-  const name = profileName(user)
   return (
-    <section className="panel profile-panel">
-      <div className="profile-identity">
+    <div className="profile-primary">
+      <section className="panel identity-banner">
         <span className="avatar avatar-large">{profileInitials(user)}</span>
         <div>
-          <h2>{name}</h2>
+          <h2>{profileName(user)}</h2>
           <p>{user?.email || 'Почта не указана'}</p>
         </div>
-      </div>
-      <div className="profile-fields">
-        <div className="section-heading">
-          <h3>Личные данные</h3>
-          <span className="muted">Видны в вашем профиле</span>
+      </section>
+      <section className="panel profile-panel">
+        <div className="profile-fields">
+          <div className="section-heading">
+            <div>
+              <h2>Личные данные</h2>
+              <p className="muted">Основная информация, которая используется в системе.</p>
+            </div>
+          </div>
+          <dl className="profile-data">
+            <div>
+              <dt>Имя</dt>
+              <dd>{user?.firstName || 'Не указано'}</dd>
+            </div>
+            <div>
+              <dt>Фамилия</dt>
+              <dd>{user?.lastName || 'Не указана'}</dd>
+            </div>
+            <div className="profile-data-email">
+              <dt>Электронная почта</dt>
+              <dd>
+                <Icon name="mail" size={20} />
+                {user?.email || 'Не указана'}
+              </dd>
+            </div>
+          </dl>
+          <p className="profile-view-note">
+            <Icon name="lock" size={17} />
+            Данные доступны для просмотра. Для изменений откройте настройки аккаунта.
+          </p>
         </div>
-        <div className="two-fields">
-          <label className="field">
-            Имя
-            <input value={user?.firstName || ''} readOnly placeholder="Не указано" />
-          </label>
-          <label className="field">
-            Фамилия
-            <input value={user?.lastName || ''} readOnly placeholder="Не указана" />
-          </label>
+        <div className="panel-footer">
+          <span className="muted">Настройка учётной записи</span>
+          <Button disabled={pending} onClick={() => void action('UPDATE_PROFILE')}>
+            Редактировать аккаунт
+            <Icon name="arrow" size={20} />
+          </Button>
         </div>
-        <label className="field">
-          Электронная почта
-          <span className="input-icon">
-            <Icon name="mail" />
-            <input value={user?.email || ''} readOnly placeholder="Не указана" />
-          </span>
-        </label>
-        <p className="field-hint">
-          <Icon name="lock" size={14} />
-          Данные профиля доступны для просмотра.
-        </p>
-      </div>
-      <div className="panel-footer">
-        <span className="muted">Настройки учётной записи</span>
-        <Button disabled={pending} onClick={() => void action('UPDATE_PROFILE')}>
-          Редактировать аккаунт
-          <Icon name="arrow" size={16} />
-        </Button>
-      </div>
-    </section>
+      </section>
+    </div>
   )
 }

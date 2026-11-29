@@ -6,7 +6,7 @@ import { useAppLayout } from '../../layouts/useAppLayout'
 import { ProfileDetails } from './ProfileDetails'
 import { SecuritySettings } from './SecuritySettings'
 import { PreferencesSettings } from './PreferencesSettings'
-import { ProfileAside } from './ProfileAside'
+import { ProfileSidebar } from './ProfileSidebar'
 import { ProfileTabs } from './ProfileTabs'
 import { parseProfileTab } from './profile-tabs'
 import type { ProfileTab } from './profile-tabs'
@@ -31,7 +31,7 @@ export function ProfilePage() {
     <>
       <ProfileTabs tab={tab} changeTab={changeTab} />
       <div
-        className="profile-grid"
+        className={`profile-grid ${tab === 'profile' ? 'profile-grid-overview' : ''}`}
         role="tabpanel"
         id={`panel-${tab}`}
         aria-labelledby={`tab-${tab}`}
@@ -39,16 +39,14 @@ export function ProfilePage() {
       >
         <div>
           {tab === 'profile' ? (
-            <>
-              <ProfileDetails user={user} pending={pending} action={action} />
-            </>
+            <ProfileDetails user={user} pending={pending} action={action} />
           ) : tab === 'security' ? (
             <SecuritySettings user={user} pending={pending} action={action} />
           ) : (
             <PreferencesSettings density={density} setDensity={setDensity} notify={notify} />
           )}
         </div>
-        <ProfileAside user={user} pending={pending} action={action} changeTab={changeTab} />
+        {tab === 'profile' && <ProfileSidebar user={user} pending={pending} action={action} />}
       </div>
     </>
   )

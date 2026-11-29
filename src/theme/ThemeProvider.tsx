@@ -16,7 +16,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     document.documentElement.style.colorScheme = theme
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', theme === 'dark' ? '#101216' : '#f3f4f6')
+      ?.setAttribute('content', theme === 'dark' ? '#0b1318' : '#f0f6f3')
     try {
       localStorage.setItem('time-contour:theme', theme)
     } catch {

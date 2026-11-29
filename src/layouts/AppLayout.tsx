@@ -7,6 +7,8 @@ import { useUserProfile } from '../hooks/useUserProfile'
 import { Sidebar } from './Sidebar'
 import { Icon } from '../components/ui/Icon'
 import { ThemeToggle } from '../components/ui/ThemeToggle'
+import { AmbientBackground } from '../components/background/AmbientBackground'
+import { NavigationSearch } from './NavigationSearch'
 import { Toast } from '../components/ui/Toast'
 
 export function AppLayout() {
@@ -37,6 +39,7 @@ export function AppLayout() {
   }, [route])
   return (
     <div className={`app-shell density-${density}`}>
+      <AmbientBackground />
       <a className="skip-link" href="#main-content">
         Перейти к содержимому
       </a>
@@ -77,15 +80,14 @@ export function AppLayout() {
               <Icon name="menu" />
             </button>
             <span className="breadcrumb">
+              <Icon name="home" size={22} />
               Пространство
               <Icon name="chevron" size={12} />
               <span>{pageTitle(route)}</span>
             </span>
           </div>
           <div className="topbar-end">
-            <time className="topbar-date">
-              {new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short' }).format(new Date())}
-            </time>
+            <NavigationSearch />
             <ThemeToggle />
             <button
               className="avatar avatar-top"
@@ -102,7 +104,7 @@ export function AppLayout() {
               <h1>{pageTitle(route)}</h1>
               <p>
                 {route === '/profile'
-                  ? 'Личные данные, доступ и настройки интерфейса.'
+                  ? 'Личные данные, безопасность и настройки вашего аккаунта.'
                   : route === '/home'
                     ? 'Профиль и разделы вашей рабочей среды.'
                     : 'Управление работами и сроками команды.'}
