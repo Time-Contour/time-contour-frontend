@@ -18,7 +18,7 @@ export async function api<T>(path: string, signal?: AbortSignal): Promise<T> {
   if (!response.ok) {
     throw new Error(
       response.status === 403
-        ? 'Нет доступа к профилю. Проверьте роль USER или ADMIN в Keycloak.'
+        ? 'Недостаточно прав для просмотра профиля. Обратитесь к администратору.'
         : 'Профиль в сервисе пока недоступен. Повторите загрузку через несколько секунд.',
     )
   }

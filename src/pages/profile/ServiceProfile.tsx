@@ -1,7 +1,7 @@
 import { Icon } from '../../components/ui/Icon'
-import { useUserProfile } from '../../hooks/useUserProfile'
+import { useAppLayout } from '../../layouts/useAppLayout'
 export function ServiceProfile() {
-  const { profile: backendUser, error: apiError, reload } = useUserProfile()
+  const { user: backendUser, profileError: apiError, reloadProfile: reload } = useAppLayout()
   return (
     <section className="panel service-panel">
       <div className="section-heading">
@@ -24,11 +24,13 @@ export function ServiceProfile() {
           <div>
             <dt>Дата регистрации</dt>
             <dd>
-              {new Intl.DateTimeFormat('ru', {
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
-              }).format(new Date(backendUser.createdAt))}
+              {Number.isFinite(Date.parse(backendUser.createdAt))
+                ? new Intl.DateTimeFormat('ru', {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                  }).format(new Date(backendUser.createdAt))
+                : 'Не указана'}
             </dd>
           </div>
         </dl>

@@ -1,0 +1,247 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T16:26:44Z",
+  "title": "Design System: Time Contour",
+  "extensions": {
+    "colorMeta": {
+      "accent-solid": {
+        "role": "primary",
+        "displayName": "Solid cobalt action"
+      },
+      "dark-accent": {
+        "role": "primary",
+        "displayName": "Dark-theme link and focus blue"
+      },
+      "light-accent": {
+        "role": "primary",
+        "displayName": "Light-theme link and focus blue"
+      },
+      "dark-bg": {
+        "role": "neutral",
+        "displayName": "Graphite canvas"
+      },
+      "dark-surface": {
+        "role": "neutral",
+        "displayName": "Graphite panel"
+      },
+      "light-bg": {
+        "role": "neutral",
+        "displayName": "Cool light canvas"
+      },
+      "light-surface": {
+        "role": "neutral",
+        "displayName": "White panel"
+      },
+      "dark-line": {
+        "role": "neutral",
+        "displayName": "Dark hairline separator"
+      },
+      "light-line": {
+        "role": "neutral",
+        "displayName": "Light hairline separator"
+      },
+      "auth-dark-panel": {
+        "role": "neutral",
+        "displayName": "Frosted graphite authentication panel"
+      },
+      "auth-light-panel": {
+        "role": "neutral",
+        "displayName": "Frosted white authentication panel"
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Page heading",
+        "purpose": "Main workspace page titles; mobile override is 27px."
+      },
+      "title": {
+        "displayName": "Section heading",
+        "purpose": "Compact panel section headings; smaller subsections use 13px."
+      },
+      "body": {
+        "displayName": "Interface body",
+        "purpose": "Typical descriptive copy. Individual contexts use 12–14px; this is not a global body-size declaration."
+      },
+      "label": {
+        "displayName": "Field label",
+        "purpose": "Mixed-case form labels; retain visible labels."
+      },
+      "clock": {
+        "displayName": "Tabular local time",
+        "purpose": "Large clock numerals; apply font-variant-numeric: tabular-nums."
+      },
+      "auth-headline": {
+        "displayName": "Authentication heading",
+        "purpose": "Keycloak title; 24px on small screens. Segoe UI stack differs from the application."
+      }
+    },
+    "shadows": [
+      {
+        "name": "auth-panel",
+        "value": "0 24px 80px rgb(0 0 0 / 14%), inset 0 1px 0 rgb(255 255 255 / 6%)",
+        "purpose": "Keycloak frosted panel only. Application panels are flat and have no shadow."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Declared root easing token; do not assume it overrides the explicit button and loader easing."
+      },
+      {
+        "name": "button-background",
+        "value": "background 140ms ease",
+        "purpose": "Primary and secondary application button background changes."
+      },
+      {
+        "name": "nine-cell-ripple",
+        "value": "cell-ripple 1.5s ease infinite",
+        "purpose": "Chosen nine-cell loader. Four delay classes add 100ms through 400ms."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation: none !important; transition: none !important; scroll-behavior: auto !important",
+        "purpose": "Apply under prefers-reduced-motion: reduce. Loader cells remain statically colored at opacity 0.7."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide-desktop",
+        "value": "(min-width: 1500px)"
+      },
+      {
+        "name": "profile-single-column",
+        "value": "(max-width: 1200px)"
+      },
+      {
+        "name": "narrow-desktop",
+        "value": "(max-width: 1050px)"
+      },
+      {
+        "name": "mobile-navigation",
+        "value": "(max-width: 760px)"
+      },
+      {
+        "name": "single-column-fields",
+        "value": "(max-width: 560px)"
+      },
+      {
+        "name": "small-phone",
+        "value": "(max-width: 380px)"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Solid cobalt action. Uses the button-fill token rather than the brighter dark-theme link accent.",
+      "html": "<button class=\"ds-button\" type=\"button\">Continue</button>",
+      "css": ".ds-button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; padding:10px 15px; border:1px solid transparent; border-radius:7px; font:500 13px/1.4 Inter,'Segoe UI',sans-serif; color:white; background:var(--accent-solid,#326be1); cursor:pointer; transition:background 140ms ease; } .ds-button:focus-visible { outline:2px solid var(--accent,#7aabff); outline-offset:4px; } .ds-button:disabled { cursor:wait; opacity:.55; } @media(hover:hover) and (pointer:fine) { .ds-button:hover { background:var(--accent-hover,#2b62da); } } @media(max-width:560px) { .ds-button { min-height:43px; } } @media(prefers-reduced-motion:reduce) { .ds-button { transition:none; } }"
+    },
+    {
+      "name": "Secondary button",
+      "kind": "button",
+      "refersTo": "button-secondary-dark",
+      "description": "Bordered raised-surface action; the snippet inherits either application theme.",
+      "html": "<button class=\"ds-button-secondary\" type=\"button\">Refresh</button>",
+      "css": ".ds-button-secondary { display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:10px 15px; border:1px solid var(--line,#303640); border-radius:7px; font:500 13px/1.4 Inter,'Segoe UI',sans-serif; background:var(--surface-raised,#20252d); color:var(--text,#eef0f4); cursor:pointer; transition:background 140ms ease; } .ds-button-secondary:focus-visible { outline:2px solid var(--accent,#7aabff); outline-offset:4px; } .ds-button-secondary:disabled { opacity:.55; cursor:wait; } @media(hover:hover) and (pointer:fine) { .ds-button-secondary:hover { background:var(--surface-raised,#20252d); color:var(--text,#eef0f4); } } @media(max-width:560px) { .ds-button-secondary { min-height:43px; } } @media(prefers-reduced-motion:reduce) { .ds-button-secondary { transition:none; } }"
+    },
+    {
+      "name": "Read-only profile field",
+      "kind": "input",
+      "refersTo": "input-dark",
+      "description": "Visible field label and honest missing-value presentation. This preview contains no sample personal data.",
+      "html": "<label class=\"ds-field\">Email<input type=\"text\" value=\"Not provided\" readonly /></label>",
+      "css": ".ds-field { display:flex; flex-direction:column; gap:9px; min-width:0; color:var(--secondary,#b4bdca); font:500 12px Inter,'Segoe UI',sans-serif; } .ds-field input { min-width:0; width:100%; height:43px; padding:0 12px; border:1px solid var(--control-border,#67758a); border-radius:6px; background:var(--surface-inset,#11151a); color:var(--text,#eef0f4); font:14px Inter,'Segoe UI',sans-serif; caret-color:var(--accent,#7aabff); } .ds-field input:read-only { border-color:var(--line,#303640); cursor:default; } .ds-field input::placeholder { color:var(--muted,#9aa6b7); } .ds-field input:focus-visible { outline:2px solid var(--accent,#7aabff); outline-offset:4px; }"
+    },
+    {
+      "name": "Workspace navigation",
+      "kind": "nav",
+      "description": "Muted links with a soft cobalt active surface. Production mobile navigation is a native modal dialog, not represented by this static preview.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Workspace\"><a class=\"ds-nav-item ds-active\" href=\"#overview\" aria-current=\"page\">Overview</a><a class=\"ds-nav-item\" href=\"#profile\">Profile</a></nav>",
+      "css": ".ds-nav { display:flex; flex-direction:column; gap:5px; font-family:Inter,'Segoe UI',sans-serif; } .ds-nav-item { display:flex; align-items:center; gap:12px; min-height:43px; padding:12px; border:1px solid transparent; border-radius:7px; color:var(--muted,#9aa6b7); font-size:13px; text-decoration:none; } .ds-nav-item.ds-active { color:var(--accent,#7aabff); background:var(--accent-soft,#202f49); border-color:color-mix(in srgb,var(--accent,#7aabff) 17%,transparent); } .ds-nav-item:focus-visible { outline:2px solid var(--accent,#7aabff); outline-offset:4px; } @media(hover:hover) and (pointer:fine) { .ds-nav-item:hover:not(.ds-active) { background:var(--surface-raised,#20252d); color:var(--text,#eef0f4); } }"
+    },
+    {
+      "name": "Flat panel",
+      "kind": "card",
+      "refersTo": "panel-dark",
+      "description": "Opaque bordered surface. Padding shown is the implemented overview-panel variant.",
+      "html": "<section class=\"ds-panel\"><h2 class=\"ds-panel-heading\">Workspace</h2><p class=\"ds-panel-copy\">Sections in development remain clearly labelled.</p></section>",
+      "css": ".ds-panel { padding:24px; border:1px solid var(--line,#303640); border-radius:var(--radius,12px); background:var(--surface,#1a1e25); color:var(--text,#eef0f4); font-family:Inter,'Segoe UI',sans-serif; } .ds-panel-heading { margin:0; font-size:15px; font-weight:600; letter-spacing:-.02em; } .ds-panel-copy { margin:6px 0 0; font-size:12px; line-height:1.65; color:var(--muted,#9aa6b7); } @media(max-width:560px) { .ds-panel { padding:21px; } }"
+    },
+    {
+      "name": "Preference selector",
+      "kind": "custom",
+      "description": "Inset segmented preference control. This static snippet demonstrates selected and unselected states; application React handlers own changes.",
+      "html": "<div class=\"ds-segmented\" role=\"group\" aria-label=\"Interface density\"><button class=\"ds-selected\" type=\"button\" aria-pressed=\"true\">Comfortable</button><button type=\"button\" aria-pressed=\"false\">Compact</button></div>",
+      "css": ".ds-segmented { display:inline-flex; padding:3px; gap:3px; border:1px solid var(--line,#303640); border-radius:7px; background:var(--surface-inset,#11151a); } .ds-segmented button { min-height:35px; padding:8px 12px; border:0; border-radius:4px; background:transparent; color:var(--muted,#9aa6b7); font:11px Inter,'Segoe UI',sans-serif; cursor:pointer; } .ds-segmented button.ds-selected { background:var(--surface-raised,#20252d); color:var(--text,#eef0f4); } .ds-segmented button:focus-visible { outline:2px solid var(--accent,#7aabff); outline-offset:4px; }"
+    },
+    {
+      "name": "Nine-cell ripple loader",
+      "kind": "custom",
+      "description": "Three-by-three loader from alexruix/fluffy-starfish-52, Uiverse, MIT. Preserves the selected geometry and color sequence; reduced motion keeps visible static cells.",
+      "html": "<span class=\"ds-loader-status\" role=\"status\" aria-label=\"Loading\"><span class=\"ds-ripple\" aria-hidden=\"true\"><span class=\"ds-cell ds-delay-0\"></span><span class=\"ds-cell ds-delay-1\"></span><span class=\"ds-cell ds-delay-2\"></span><span class=\"ds-cell ds-delay-1\"></span><span class=\"ds-cell ds-delay-2\"></span><span class=\"ds-cell ds-delay-3\"></span><span class=\"ds-cell ds-delay-2\"></span><span class=\"ds-cell ds-delay-3\"></span><span class=\"ds-cell ds-delay-4\"></span></span><span class=\"ds-sr-only\">Loading</span></span>",
+      "css": ".ds-loader-status { display:inline-flex; flex-shrink:0; } .ds-sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; } .ds-ripple { --cell-size:18px; --cell-spacing:1px; --cells:3; --total-size:calc(var(--cells) * (var(--cell-size) + 2 * var(--cell-spacing))); display:flex; flex-wrap:wrap; width:var(--total-size); height:var(--total-size); } .ds-cell { flex:0 0 var(--cell-size); margin:var(--cell-spacing); border-radius:3px; background:transparent; animation:ds-cell-ripple 1.5s ease infinite; } .ds-delay-1 { animation-delay:100ms; } .ds-delay-2 { animation-delay:200ms; } .ds-delay-3 { animation-delay:300ms; } .ds-delay-4 { animation-delay:400ms; } .ds-cell:nth-child(1) { --cell-color:#00ff87; } .ds-cell:nth-child(2) { --cell-color:#0cfd95; } .ds-cell:nth-child(3) { --cell-color:#17fba2; } .ds-cell:nth-child(4) { --cell-color:#23f9b2; } .ds-cell:nth-child(5) { --cell-color:#30f7c3; } .ds-cell:nth-child(6) { --cell-color:#3df5d4; } .ds-cell:nth-child(7) { --cell-color:#45f4de; } .ds-cell:nth-child(8) { --cell-color:#53f1f0; } .ds-cell:nth-child(9) { --cell-color:#60efff; } @keyframes ds-cell-ripple { 0%,60%,100% { background:transparent; } 30% { background:var(--cell-color); } } @media(prefers-reduced-motion:reduce) { .ds-cell { animation:none; background:var(--cell-color); opacity:.7; } }"
+    },
+    {
+      "name": "Local clock composition",
+      "kind": "custom",
+      "description": "Blue clock face and neutral date footer inspired by KSAplay/mean-dolphin-87. Placeholder time in this preview avoids implying a live clock; production reads browser-local time.",
+      "html": "<section class=\"ds-clock\" aria-label=\"Local clock composition preview\"><div class=\"ds-clock-face\"><div class=\"ds-clock-meta\">Local time</div><span class=\"ds-clock-time\">—:—:—</span><p class=\"ds-clock-caption\">Browser-local clock</p><div class=\"ds-clock-orbits\" aria-hidden=\"true\"><i></i><i></i><i></i></div></div><div class=\"ds-clock-date\">Date<span class=\"ds-clock-zone\">Local timezone</span></div></section>",
+      "css": ".ds-clock { overflow:hidden; min-width:0; border:1px solid var(--line,#303640); border-radius:var(--radius,12px); background:var(--surface,#1a1e25); font-family:Inter,'Segoe UI',sans-serif; } .ds-clock-face { position:relative; overflow:hidden; padding:23px 25px; background:#253d6c; color:#f2f6ff; } .ds-clock-meta { position:relative; z-index:1; font-size:12px; color:#cfddf5; } .ds-clock-time { display:block; position:relative; z-index:1; margin-top:17px; font-family:var(--mono,'SFMono-Regular',Consolas,'Liberation Mono',monospace); font-variant-numeric:tabular-nums; font-size:clamp(40px,4.5vw,58px); line-height:1.3; letter-spacing:-.04em; } .ds-clock-caption { position:relative; z-index:1; margin:5px 0 0; font-size:12px; line-height:1.65; color:#d3dff3; } .ds-clock-orbits { position:absolute; right:-60px; top:-90px; width:300px; height:300px; } .ds-clock-orbits i { position:absolute; inset:0; border:1px solid #91ade135; border-radius:50%; } .ds-clock-orbits i:nth-child(2) { inset:35px; } .ds-clock-orbits i:nth-child(3) { inset:70px; background:#597bc024; } .ds-clock-date { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:15px 20px; font-size:11px; color:var(--secondary,#b4bdca); } .ds-clock-zone { margin-left:auto; font-family:var(--mono,Consolas,monospace); color:var(--muted,#9aa6b7); font-size:9px; overflow-wrap:anywhere; } @media(max-width:1050px) { .ds-clock { display:grid; grid-template-columns:1fr 1fr; } .ds-clock-date { align-content:center; justify-content:center; padding:20px; } .ds-clock-zone { width:100%; margin:5px 0 0; text-align:center; } } @media(max-width:560px) { .ds-clock { display:block; } .ds-clock-zone { width:auto; margin-left:auto; } }"
+    },
+    {
+      "name": "Frosted authentication panel",
+      "kind": "card",
+      "refersTo": "auth-panel-dark",
+      "description": "Keycloak-only material inspired by santhosh_2608/evil-robin-98. Static material preview; credential handling and form semantics remain with Keycloak.",
+      "html": "<section class=\"ds-auth-panel\"><div class=\"ds-auth-header\"><h2 class=\"ds-auth-title\">Sign in</h2><p class=\"ds-auth-copy\">Continue to your workspace.</p></div><div class=\"ds-auth-body\"><label class=\"ds-auth-label\">Email<input class=\"ds-auth-input\" type=\"email\" autocomplete=\"off\" /></label><button class=\"ds-auth-button\" type=\"button\">Continue</button></div></section>",
+      "css": ".ds-auth-panel { width:100%; max-width:460px; border:1px solid var(--auth-line,rgb(187 204 235 / 19%)); border-radius:18px; background:var(--auth-panel,rgb(26 30 39 / 80%)); color:var(--auth-text,#eef0f4); box-shadow:0 24px 80px rgb(0 0 0 / 14%),inset 0 1px 0 rgb(255 255 255 / 6%); backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px); font-family:'Segoe UI',sans-serif; } .ds-auth-header { padding:28px 32px 24px; } .ds-auth-title { margin:0; font-size:26px; font-weight:600; line-height:1.3; letter-spacing:-.025em; } .ds-auth-copy { margin:16px 0 0; font-size:14px; line-height:1.6; color:var(--auth-muted,#b0bbca); } .ds-auth-body { padding:0 32px 30px; } .ds-auth-label { display:flex; flex-direction:column; gap:8px; font-size:14px; font-weight:500; } .ds-auth-input { min-height:46px; padding:11px 12px; border:1px solid var(--auth-control,#697b96); border-radius:7px; background:var(--auth-input,rgb(14 18 26 / 64%)); color:var(--auth-text,#eef0f4); font:15px 'Segoe UI',sans-serif; caret-color:var(--auth-accent,#91baff); } .ds-auth-button { width:100%; min-height:44px; margin-top:22px; padding:10px 16px; border:0; border-radius:7px; background:var(--auth-primary,#326ce6); color:white; font:600 14px 'Segoe UI',sans-serif; cursor:pointer; } .ds-auth-button:hover { background:#2557bc; } .ds-auth-input:focus-visible,.ds-auth-button:focus-visible { outline:2px solid var(--auth-accent,#91baff); outline-offset:3px; } @media(max-width:560px) { .ds-auth-header { padding:24px 22px 22px; } .ds-auth-body { padding:0 22px 24px; } .ds-auth-title { font-size:24px; } .ds-auth-input { font-size:16px; } }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Nightdesk graphite workspace",
+    "overview": "The user-selected direction combines graphite slabs, hairline borders, cobalt actions, and tabular numbers with equivalent light and dark themes. The existing green logo remains the identity anchor. Application surfaces are opaque and flat; related Keycloak forms use a deliberately separate frosted treatment. This record is extracted from source, not rendered screenshots. Browser visual signoff remains outstanding; source review and calculated contrast are narrower evidence and do not validate end-to-end authentication or registration.",
+    "keyCharacteristics": [
+      "Compact sans-serif interface with monospaced time and date details.",
+      "Semantic theme roles, not per-component palette overrides.",
+      "Opaque application panels; frosted authentication panel only.",
+      "Responsive sidebar and native modal mobile drawer.",
+      "Real browser-local time and honest empty or loading states.",
+      "No new images; existing logo geometry is preserved."
+    ],
+    "rules": [
+      {
+        "name": "Role Pair Rule",
+        "body": "Use each text role with its intended theme surface. Keep primary action fills separate from the brighter dark-theme link accent.",
+        "section": "colors"
+      },
+      {
+        "name": "Flat Workspace Rule",
+        "body": "Use tonal layers and hairline borders for application depth. Scope blur and panel shadows to the Keycloak authentication theme.",
+        "section": "elevation"
+      },
+      {
+        "name": "Tabular Time Rule",
+        "body": "Retain monospace and font-variant-numeric: tabular-nums on local clock numerals and supported date metadata.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do preserve both light and dark themes and their paired semantic roles.",
+      "Do preserve the logo, visible keyboard focus, reduced motion, and honest missing-data states.",
+      "Do use only backend port 8080 profile responses for displayed names, email, initials, and registration dates.",
+      "Do keep the selected nine-cell loader and its accessible status text.",
+      "Do retain native Keycloak form behavior and attribution in THIRD_PARTY_NOTICES.md."
+    ],
+    "donts": [
+      "Don't copy gated design-kit assets or introduce new images for this direction.",
+      "Don't apply frosted auth materials to opaque workspace panels.",
+      "Don't invent personal data, activity, analytics, projects, tasks, or roles.",
+      "Don't treat source review or passing automated checks as browser visual signoff.",
+      "Don't infer completed registration validation from a reachable registration form."
+    ]
+  }
+}

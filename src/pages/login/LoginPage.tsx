@@ -21,9 +21,7 @@ export function LoginPage({ error }: { error: string | null }) {
       <main className="loading-screen">
         <p role="alert">{error || message}</p>
 
-        <button onClick={() => window.location.reload()}>
-          Повторить попытку
-        </button>
+        <button onClick={() => window.location.reload()}>Повторить попытку</button>
       </main>
     )
   }

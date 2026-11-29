@@ -1,21 +1,9 @@
-import type { KeycloakTokenParsed } from 'keycloak-js'
 import { keycloak } from './keycloak'
+import { clearStoredTokens, readStoredTokens, storeTokens, tokenStorageKey } from './token-storage'
 
-export type Identity = Pick<KeycloakTokenParsed, 'realm_access'> & {
-  sub: string
-  email?: string
-  given_name?: string
-  family_name?: string
-  preferred_username?: string
-  name?: string
-}
 export type AccountAction = 'UPDATE_PROFILE' | 'UPDATE_PASSWORD' | 'UPDATE_EMAIL'
-
-type Session =
-  | { status: 'loading' | 'guest'; user: null; error: string | null }
-  | { status: 'authenticated'; user: Identity; error: null }
-
-let session: Session = { status: 'loading', user: null, error: null }
+type Session = { status: 'loading' | 'guest' | 'authenticated'; error: string | null }
+let session: Session = { status: 'loading', error: null }
 let initialization: Promise<void> | undefined
 const listeners = new Set<() => void>()
 
@@ -30,28 +18,24 @@ export function subscribe(listener: () => void) {
     listeners.delete(listener)
   }
 }
-
 export const getSession = () => session
 
 function syncSession() {
-  const claims = keycloak.idTokenParsed
-  if (keycloak.authenticated && claims?.sub) {
-    publish({
-      status: 'authenticated',
-      user: { ...claims, sub: claims.sub, realm_access: keycloak.realmAccess },
-      error: null,
-    })
+  if (keycloak.authenticated && keycloak.token) {
+    storeTokens(keycloak.token, keycloak.refreshToken)
+    publish({ status: 'authenticated', error: null })
   } else {
-    publish({ status: 'guest', user: null, error: null })
+    clearStoredTokens()
+    publish({ status: 'guest', error: null })
   }
 }
 
 async function expireSession() {
+  clearStoredTokens()
   await keycloak.clearToken()
-  publish({ status: 'guest', user: null, error: 'Сессия завершена. Войдите в аккаунт ещё раз.' })
+  publish({ status: 'guest', error: 'Сессия завершена. Войдите в аккаунт ещё раз.' })
 }
 
-// Register callbacks before init. The adapter owns tokens, refresh and SSO monitoring.
 keycloak.onAuthSuccess = syncSession
 keycloak.onAuthRefreshSuccess = syncSession
 keycloak.onAuthLogout = syncSession
@@ -59,29 +43,26 @@ keycloak.onTokenExpired = () => {
   void getAccessToken().catch(() => undefined)
 }
 
-// Shared promise also prevents duplicate initialization under React StrictMode.
+window.addEventListener('storage', (event) => {
+  if (event.key === tokenStorageKey && event.newValue === null && keycloak.authenticated) {
+    void keycloak.clearToken()
+  }
+})
+
 export function initAuth(): Promise<void> {
   initialization ??= keycloak
     .init({
-      onLoad: 'check-sso',
-      silentCheckSsoRedirectUri: new URL('/silent-check-sso.html', location.origin).href,
       flow: 'standard',
       pkceMethod: 'S256',
       scope: 'profile email',
-      redirectUri: new URL(
-        location.pathname === '/' || location.pathname === '/login'
-          ? '/home'
-          : location.pathname + location.search,
-        location.origin,
-      ).href,
+      checkLoginIframe: false,
+      ...readStoredTokens(),
     })
     .then(syncSession)
-    .catch(() => {
-      publish({
-        status: 'guest',
-        user: null,
-        error: 'Не удалось подключиться к Keycloak. Обновите страницу, чтобы повторить попытку.',
-      })
+    .catch(async () => {
+      clearStoredTokens()
+      await keycloak.clearToken()
+      publish({ status: 'guest', error: 'Не удалось восстановить сессию. Повторите вход.' })
     })
   return initialization
 }
@@ -95,10 +76,7 @@ export function login(email?: string) {
 }
 
 export function register() {
-  return keycloak.register({
-    redirectUri: new URL('/home', location.origin).href,
-    locale: 'ru',
-  })
+  return keycloak.register({ redirectUri: new URL('/home', location.origin).href, locale: 'ru' })
 }
 
 export function updateAccount(action: AccountAction, tab: string) {
@@ -108,6 +86,7 @@ export function updateAccount(action: AccountAction, tab: string) {
 }
 
 export function logout() {
+  clearStoredTokens()
   return keycloak.logout({ redirectUri: new URL('/login', location.origin).href })
 }
 
@@ -119,8 +98,7 @@ export async function getAccessToken(forceRefresh = false): Promise<string> {
     await expireSession()
     throw new Error('Сессия завершена. Войдите в аккаунт ещё раз.')
   }
-  if (!keycloak.authenticated || !keycloak.token) {
+  if (!keycloak.authenticated || !keycloak.token)
     throw new Error('Сессия завершена. Войдите в аккаунт ещё раз.')
-  }
   return keycloak.token
 }

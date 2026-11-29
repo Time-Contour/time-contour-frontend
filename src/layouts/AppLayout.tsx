@@ -1,21 +1,36 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import type { Identity } from '../auth/session'
-import { initials } from '../auth/identity'
+import { profileInitials } from '../api/profile-display'
 import { pageTitle } from '../app/navigation'
 import { useDensity } from '../hooks/useDensity'
+import { useUserProfile } from '../hooks/useUserProfile'
 import { Sidebar } from './Sidebar'
 import { Icon } from '../components/ui/Icon'
+import { ThemeToggle } from '../components/ui/ThemeToggle'
 import { Toast } from '../components/ui/Toast'
-export function AppLayout({ user }: { user: Identity }) {
+
+export function AppLayout() {
   const route = useLocation().pathname
   const navigate = useNavigate()
-  const title = pageTitle(route)
   const [density, setDensity] = useDensity()
+  const {
+    profile: user,
+    loading: profileLoading,
+    error: profileError,
+    reload: reloadProfile,
+  } = useUserProfile()
   const [toast, notify] = useState('')
   const closeToast = useCallback(() => notify(''), [])
   const drawer = useRef<HTMLDialogElement>(null)
   const menuButton = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    const mobile = window.matchMedia('(max-width: 760px)')
+    const closeOnDesktop = () => {
+      if (!mobile.matches) drawer.current?.close()
+    }
+    mobile.addEventListener('change', closeOnDesktop)
+    return () => mobile.removeEventListener('change', closeOnDesktop)
+  }, [])
   useEffect(() => {
     drawer.current?.close()
     window.scrollTo({ top: 0, behavior: 'instant' })
@@ -26,16 +41,18 @@ export function AppLayout({ user }: { user: Identity }) {
         Перейти к содержимому
       </a>
       <aside className="sidebar">
-        <Sidebar user={user} notify={notify} />
+        <Sidebar user={user} loading={profileLoading} notify={notify} />
       </aside>
       <dialog
         ref={drawer}
         className="mobile-drawer"
         aria-label="Меню навигации"
-        onClick={(e) => {
-          if (e.target === e.currentTarget) drawer.current?.close()
+        onClick={(event) => {
+          if (event.target === event.currentTarget) drawer.current?.close()
         }}
-        onClose={() => menuButton.current?.focus()}
+        onClose={() => {
+          if (menuButton.current?.getClientRects().length) menuButton.current.focus()
+        }}
       >
         <div className="drawer-inner">
           <button
@@ -45,7 +62,7 @@ export function AppLayout({ user }: { user: Identity }) {
           >
             <Icon name="close" />
           </button>
-          <Sidebar user={user} notify={notify} />
+          <Sidebar user={user} loading={profileLoading} notify={notify} />
         </div>
       </dialog>
       <div className="main-layout">
@@ -60,40 +77,68 @@ export function AppLayout({ user }: { user: Identity }) {
               <Icon name="menu" />
             </button>
             <span className="breadcrumb">
-              Рабочее пространство
-              <Icon name="chevron" size={13} />
-              <span>{title}</span>
+              Пространство
+              <Icon name="chevron" size={12} />
+              <span>{pageTitle(route)}</span>
             </span>
           </div>
           <div className="topbar-end">
-            <span className="topbar-date">
-              <Icon name="calendar" size={16} />
-              {new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long' }).format(new Date())}
-            </span>
-            <span className="topbar-divider" />
+            <time className="topbar-date">
+              {new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short' }).format(new Date())}
+            </time>
+            <ThemeToggle />
             <button
               className="avatar avatar-top"
               aria-label="Личный кабинет"
               onClick={() => navigate('/profile')}
             >
-              {initials(user)}
+              {profileInitials(user)}
             </button>
           </div>
         </header>
         <main id="main-content" className="main-content" tabIndex={-1}>
           <div className="page-heading">
             <div>
-              <h1>{title}</h1>
+              <h1>{pageTitle(route)}</h1>
               <p>
-                {route === '/home'
-                  ? 'Всё, что нужно для спокойной и слаженной работы.'
-                  : route === '/profile'
-                    ? 'Ваш профиль и настройки рабочего пространства.'
-                    : 'Рабочее пространство вашей команды.'}
+                {route === '/profile'
+                  ? 'Личные данные, доступ и настройки интерфейса.'
+                  : route === '/home'
+                    ? 'Профиль и разделы вашей рабочей среды.'
+                    : 'Управление работами и сроками команды.'}
               </p>
             </div>
+            {route === '/profile' && (
+              <button
+                className="button button-secondary"
+                onClick={reloadProfile}
+                disabled={profileLoading}
+              >
+                <Icon name="refresh" size={15} />
+                Обновить данные
+              </button>
+            )}
           </div>
-          <Outlet context={{ user, density, setDensity, notify }} />
+          {profileError && (
+            <div className="notice notice-error profile-error" role="alert">
+              <Icon name="info" size={18} />
+              <span>{profileError}</span>
+              <button className="text-button" onClick={reloadProfile}>
+                Повторить
+              </button>
+            </div>
+          )}
+          <Outlet
+            context={{
+              user,
+              profileLoading,
+              profileError,
+              reloadProfile,
+              density,
+              setDensity,
+              notify,
+            }}
+          />
           <footer className="page-footer">
             <span>© {new Date().getFullYear()} Контур сроков</span>
           </footer>

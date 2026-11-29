@@ -1,8 +1,9 @@
 import { Icon } from '../../components/ui/Icon'
-import type { Identity, AccountAction } from '../../auth/session'
+import type { AccountAction } from '../../auth/session'
+import type { UserProfile } from '../../api/users'
 import type { ProfileTab } from './profile-tabs'
 type ProfileAsideProps = {
-  user: Identity
+  user: UserProfile | null
   pending: boolean
   action: (name: AccountAction) => Promise<void>
   changeTab: (tab: ProfileTab) => void
@@ -16,7 +17,7 @@ export function ProfileAside({ user, pending, action, changeTab }: ProfileAsideP
           <Icon name="mail" />
           <span>
             <strong>Электронная почта</strong>
-            <small>{user.email || 'Не указана'}</small>
+            <small>{user?.email || 'Не указана'}</small>
           </span>
           <Icon name="chevron" size={16} />
         </button>

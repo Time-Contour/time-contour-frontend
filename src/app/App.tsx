@@ -9,7 +9,7 @@ import { WorkspacePage } from '../pages/workspace/WorkspacePage'
 export default function App() {
   const session = useAuth()
   if (session.status === 'loading') return <LoadingScreen />
-  const authenticated = session.status === 'authenticated' && session.user !== null
+  const authenticated = session.status === 'authenticated'
   return (
     <Routes>
       <Route
@@ -18,15 +18,7 @@ export default function App() {
           authenticated ? <Navigate to="/home" replace /> : <LoginPage error={session.error} />
         }
       />
-      <Route
-        element={
-          authenticated && session.user ? (
-            <AppLayout user={session.user} />
-          ) : (
-            <Navigate to="/login" replace />
-          )
-        }
-      >
+      <Route element={authenticated ? <AppLayout /> : <Navigate to="/login" replace />}>
         <Route index element={<Navigate to="/home" replace />} />
         <Route path="home" element={<HomePage />} />
         <Route path="profile" element={<ProfilePage />} />

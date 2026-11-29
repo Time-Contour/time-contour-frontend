@@ -1,8 +1,9 @@
 import { Icon } from '../../components/ui/Icon'
 import { Button } from '../../components/ui/Button'
-import type { Identity, AccountAction } from '../../auth/session'
+import type { AccountAction } from '../../auth/session'
+import type { UserProfile } from '../../api/users'
 type ActionProps = {
-  user: Identity
+  user: UserProfile | null
   pending: boolean
   action: (name: AccountAction) => Promise<void>
 }
@@ -31,7 +32,7 @@ export function SecuritySettings({ user, pending, action }: ActionProps) {
         <Icon name="mail" size={22} />
         <div>
           <h3>Электронная почта</h3>
-          <p className="break-anywhere">{user.email || 'Адрес не указан'}</p>
+          <p className="break-anywhere">{user?.email || 'Адрес не указан'}</p>
         </div>
         <Button secondary disabled={pending} onClick={() => void action('UPDATE_EMAIL')}>
           Изменить почту

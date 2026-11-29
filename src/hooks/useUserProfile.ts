@@ -1,24 +1,30 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getCurrentUser } from '../api/users'
 import type { UserProfile } from '../api/users'
+
+type ProfileState = { profile: UserProfile | null; loading: boolean; error: string }
 export function useUserProfile() {
-  const [profile, setProfile] = useState<UserProfile | null>(null)
-  const [error, setError] = useState('')
+  const [state, setState] = useState<ProfileState>({ profile: null, loading: true, error: '' })
   const [revision, setRevision] = useState(0)
-  const reload = useCallback(() => setRevision((value) => value + 1), [])
+  const reload = useCallback(() => {
+    setState((previous) => ({ ...previous, loading: true, error: '' }))
+    setRevision((value) => value + 1)
+  }, [])
   useEffect(() => {
     const controller = new AbortController()
     getCurrentUser(controller.signal)
-      .then((data) => {
-        if (controller.signal.aborted) return
-        setProfile(data)
-        setError('')
+      .then((profile) => {
+        if (!controller.signal.aborted) setState({ profile, loading: false, error: '' })
       })
       .catch((cause: unknown) => {
         if (!controller.signal.aborted)
-          setError(cause instanceof Error ? cause.message : 'Не удалось загрузить профиль.')
+          setState((previous) => ({
+            ...previous,
+            loading: false,
+            error: cause instanceof Error ? cause.message : 'Не удалось загрузить профиль.',
+          }))
       })
     return () => controller.abort()
   }, [revision])
-  return { profile, error, reload }
+  return { ...state, reload }
 }

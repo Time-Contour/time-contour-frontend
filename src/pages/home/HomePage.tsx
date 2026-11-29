@@ -1,104 +1,81 @@
-import { useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useAppLayout } from '../../layouts/useAppLayout'
+import { navigation } from '../../app/navigation'
+import { profileName } from '../../api/profile-display'
 import { Icon } from '../../components/ui/Icon'
-import { Timeline } from '../../components/illustrations/Timeline'
+import { DeskClockCard } from '../../components/cards/DeskClockCard'
+import { Loader } from '../../components/ui/Loader'
+
 export function HomePage() {
-  const { user } = useAppLayout()
-  const navigate = useNavigate()
+  const { user, profileLoading } = useAppLayout()
   return (
     <>
-      <section className="welcome-panel">
-        <div>
-          <h2>
-            {user.given_name ? `Здравствуйте, ${user.given_name}!` : 'Добро пожаловать в Контур.'}
-          </h2>
-          <p>
-            От первого плана до последнего срока —<br className="desktop-break" />
-            держите важное в поле зрения.
-          </p>
-          <button className="button" onClick={() => navigate('/profile')}>
-            Мой личный кабинет
-            <Icon name="arrow" size={17} />
-          </button>
-        </div>
-        <Timeline />
-      </section>
-      <div className="home-grid">
-        <section className="panel getting-started">
+      <div className="home-overview">
+        <section className="panel overview-profile">
           <div className="section-heading">
-            <h2>Начните с главного</h2>
-            <span className="muted">Ваш аккаунт</span>
+            <h2>Ваш профиль</h2>
+            <Link className="text-button" to="/profile">
+              Открыть
+              <Icon name="arrow" size={15} />
+            </Link>
           </div>
-          {(
-            [
-              {
-                done: !!(user.given_name && user.family_name),
-                icon: 'user',
-                title: 'Расскажите о себе',
-                text: 'Имя и фамилия помогут команде узнать вас.',
-                tab: 'profile',
-              },
-              {
-                done: !!user.email,
-                icon: 'mail',
-                title: 'Почта для входа',
-                text: user.email || 'Добавьте адрес в настройках профиля.',
-                tab: 'security',
-              },
-              {
-                done: false,
-                icon: 'shield',
-                title: 'Проверьте безопасность',
-                text: 'Управляйте паролем и данными для входа.',
-                tab: 'security',
-              },
-            ] as const
-          ).map((i) => (
-            <div className="setup-row" key={i.icon}>
-              <span className={`step-icon ${i.done ? 'step-done' : ''}`}>
-                <Icon name={i.done ? 'check' : i.icon} />
-              </span>
-              <div>
-                <h3>{i.title}</h3>
-                <p>{i.text}</p>
-              </div>
-              <button
-                className="icon-button"
-                aria-label={i.title}
-                onClick={() => {
-                  navigate('/profile?tab=' + i.tab)
-                }}
-              >
-                <Icon name="arrow" />
-              </button>
+          {profileLoading && !user ? (
+            <div className="inline-loading">
+              <Loader small />
+              <span>Загружаем данные…</span>
             </div>
-          ))}
+          ) : (
+            <>
+              <h3 className="overview-name">{profileName(user)}</h3>
+              <p className="muted">{user?.email || 'Данные профиля пока недоступны'}</p>
+              <dl className="overview-details">
+                <div>
+                  <dt>Имя</dt>
+                  <dd>{user?.firstName || 'Не указано'}</dd>
+                </div>
+                <div>
+                  <dt>Фамилия</dt>
+                  <dd>{user?.lastName || 'Не указана'}</dd>
+                </div>
+              </dl>
+            </>
+          )}
         </section>
-        <section className="panel workspace-panel">
-          <div className="section-heading">
-            <h2>Ваше пространство</h2>
-            <Icon name="works" />
-          </div>
-          <div className="empty-illustration">
-            <Icon name="works" size={32} />
-          </div>
-          <h3>Здесь начнётся ваша работа</h3>
-          <p>Работы, команда и сроки появятся здесь после подключения рабочих разделов.</p>
-          <button className="text-button" onClick={() => navigate('/works')}>
-            Перейти к работам
-            <Icon name="arrow" size={17} />
-          </button>
-        </section>
+        <DeskClockCard />
       </div>
-      <div className="home-tip">
-        <Icon name="shield" size={19} />
-        <p>
-          Данные аккаунта защищены.<span> Управляйте профилем и доступом в личном кабинете.</span>
-        </p>
-        <button className="text-button" onClick={() => navigate('/profile?tab=security')}>
+      <section className="panel workspace-index">
+        <div className="section-heading">
+          <div>
+            <h2>Разделы пространства</h2>
+            <p className="muted">Все инструменты проекта в одном месте.</p>
+          </div>
+          <span className="table-count">{navigation.length - 1} раздела</span>
+        </div>
+        <div className="workspace-table-head">
+          <span>Раздел</span>
+          <span>Доступность</span>
+          <span />
+        </div>
+        {navigation
+          .filter((item) => item.path !== '/home')
+          .map((item) => (
+            <Link className="workspace-row" key={item.path} to={item.path}>
+              <span className="workspace-row-title">
+                <Icon name={item.icon} size={18} />
+                <strong>{item.label}</strong>
+              </span>
+              <span className="workspace-state">В разработке</span>
+              <Icon name="arrow" size={16} />
+            </Link>
+          ))}
+      </section>
+      <div className="home-account-link">
+        <Icon name="settings" size={16} />
+        <p>Настройки профиля и оформления доступны в личном кабинете.</p>
+        <Link to="/profile?tab=preferences">
           Настроить
-          <Icon name="arrow" size={16} />
-        </button>
+          <Icon name="arrow" size={14} />
+        </Link>
       </div>
     </>
   )

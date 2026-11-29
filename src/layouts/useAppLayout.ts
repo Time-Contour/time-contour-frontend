@@ -1,8 +1,11 @@
 import { useOutletContext } from 'react-router-dom'
-import type { Identity } from '../auth/session'
+import type { UserProfile } from '../api/users'
 import type { Density } from '../hooks/useDensity'
 export type AppLayoutContext = {
-  user: Identity
+  user: UserProfile | null
+  profileLoading: boolean
+  profileError: string
+  reloadProfile: () => void
   density: Density
   setDensity: (value: Density) => void
   notify: (message: string) => void

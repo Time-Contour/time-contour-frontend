@@ -13,6 +13,7 @@ import {
   LogOut,
   Mail,
   Menu,
+  Moon,
   RotateCw,
   Settings2,
   ShieldCheck,
@@ -42,6 +43,7 @@ const icons = {
   menu: Menu,
   close: X,
   sun: Sun,
+  moon: Moon,
   refresh: RotateCw,
   info: Info,
 } as const

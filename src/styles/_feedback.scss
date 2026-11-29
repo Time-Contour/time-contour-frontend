@@ -1,42 +1,24 @@
-@use 'mixins';
 .toast {
   position: fixed;
-  bottom: 25px;
-  left: calc(var(--sidebar) + 30px);
-  right: 30px;
-  margin-left: auto;
-  max-width: 460px;
+  z-index: 100;
+  bottom: 24px;
+  right: 24px;
   display: flex;
   align-items: center;
   gap: 12px;
-  background: #fff;
-  box-shadow: 0 9px 35px #223a2420;
-  border-radius: 11px;
-  padding: 13px 16px;
+  width: calc(100% - 48px);
+  max-width: 460px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-raised);
+  color: var(--text);
   font-size: 12px;
-  line-height: 1.65;
-  z-index: 100;
-  color: #56694b;
-  transition:
-    opacity 200ms ease,
-    transform 200ms ease;
-  @starting-style {
-    opacity: 0;
-    transform: translateY(10px);
-  }
+  line-height: 1.6;
 }
 .toast > span {
   flex: 1;
 }
-.toast .icon-button {
-  width: 30px;
-  min-height: 30px;
-}
-@include mixins.below(760px) {
-  .toast {
-    left: 18px;
-    right: 18px;
-    bottom: 18px;
-    font-size: 12px;
-  }
+.toast > svg {
+  color: var(--accent);
 }
