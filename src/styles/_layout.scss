@@ -452,3 +452,19 @@ body:has(.mobile-drawer[open]) {
     transition: none;
   }
 }
+
+.account-row .sidebar-logout {
+  color: var(--danger);
+  transition:
+    color 140ms ease,
+    background-color 140ms ease;
+  &:focus-visible {
+    outline-color: var(--danger);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .account-row .sidebar-logout:hover {
+    color: var(--danger);
+    background: var(--danger-bg);
+  }
+}
