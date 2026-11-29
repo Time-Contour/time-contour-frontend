@@ -17,6 +17,10 @@ export function ProfileDetails({ user, pending, action }: ActionProps) {
         <div>
           <h2>{profileName(user)}</h2>
           <p>{user?.email || 'Почта не указана'}</p>
+          <span className="employee-badge">
+            <Icon name="works" size={17} />
+            Сотрудник
+          </span>
         </div>
       </section>
       <section className="panel profile-panel">
@@ -40,7 +44,7 @@ export function ProfileDetails({ user, pending, action }: ActionProps) {
               <dt>Электронная почта</dt>
               <dd>
                 <Icon name="mail" size={20} />
-                {user?.email || 'Не указана'}
+                <span>{user?.email || 'Не указана'}</span>
               </dd>
             </div>
           </dl>

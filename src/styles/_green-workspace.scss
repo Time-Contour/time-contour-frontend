@@ -23,25 +23,49 @@
 .ambient-wave {
   position: absolute;
   width: 125%;
-  height: 62%;
+  height: 70%;
   left: -12%;
+  border-radius: 45% 55% 48% 52%;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    color-mix(in srgb, var(--wave-color) 25%, transparent),
+    transparent 68%
+  );
+  filter: blur(34px);
   will-change: transform;
-  animation: ambient-drift 24s ease-in-out infinite alternate;
+  animation: ambient-drift 9.6s ease-in-out infinite alternate;
 }
 .ambient-wave-top {
-  top: -13%;
+  top: -24%;
+  transform-origin: 70% 60%;
+}
+.ambient-wave-middle {
+  top: 15%;
+  left: 8%;
+  width: 115%;
+  height: 65%;
+  opacity: 0.65;
+  animation: ambient-swell 11s ease-in-out infinite alternate-reverse;
 }
 .ambient-wave-bottom {
-  bottom: -10%;
-  animation-duration: 31s;
+  bottom: -24%;
+  animation-duration: 12.4s;
   animation-direction: alternate-reverse;
 }
 @keyframes ambient-drift {
   from {
-    transform: translate3d(-2%, -3%, 0) rotate(-3deg);
+    transform: translate3d(-9%, -7%, 0) rotate(-16deg) scaleY(0.65);
   }
   to {
-    transform: translate3d(4%, 5%, 0) rotate(2deg);
+    transform: translate3d(8%, 9%, 0) rotate(14deg) scaleY(1.15);
+  }
+}
+@keyframes ambient-swell {
+  from {
+    transform: translate3d(10%, -8%, 0) rotate(18deg) scaleY(0.55);
+  }
+  to {
+    transform: translate3d(-12%, 13%, 0) rotate(-12deg) scaleY(1.1);
   }
 }
 .app-shell {
@@ -650,5 +674,55 @@
   .ambient-wave {
     animation: none;
     will-change: auto;
+  }
+}
+
+.employee-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface-raised);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.profile-data dd > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1100px) and (min-width: 761px) {
+  .breadcrumb {
+    font-size: 0;
+    gap: 8px;
+  }
+  .breadcrumb > span {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  .breadcrumb > svg {
+    display: none;
+  }
+  .topbar-start {
+    flex: 1;
+  }
+}
+@media (max-width: 480px) {
+  .identity-banner {
+    align-items: flex-start;
+  }
+  .identity-banner > div {
+    flex: 1;
+  }
+  .employee-badge {
+    font-size: 13px;
+    padding: 5px 10px;
+  }
+  .ambient-wave {
+    filter: blur(24px);
   }
 }

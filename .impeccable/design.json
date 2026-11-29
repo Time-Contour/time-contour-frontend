@@ -60,8 +60,9 @@
       "drawerAt": 760
     },
     "motion": {
-      "backgroundSeconds": [24, 31],
-      "reducedMotion": "static"
+      "backgroundSeconds": [9.6, 11, 12.4],
+      "reducedMotion": "static",
+      "backgroundStyle": "Three blurred gradient waves; no thin stroke lines"
     },
     "verification": {
       "sourceChecks": ["build", "lint", "12 tests"],
