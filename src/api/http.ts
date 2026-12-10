@@ -1,0 +1,43 @@
+export const apiOrigin = (import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(
+  /\/$/,
+  '',
+)
+export class HttpError extends Error {
+  status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+export async function request<T>(
+  path: string,
+  options: { method?: string; body?: unknown; token?: string; signal?: AbortSignal } = {},
+): Promise<T> {
+  if (!path.startsWith('/api/')) throw new Error('Некорректный адрес API.')
+  const response = await fetch(apiOrigin + path, {
+    method: options.method || 'GET',
+    signal: options.signal,
+    headers: {
+      Accept: 'application/json',
+      ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      ...(options.token ? { Authorization: 'Bearer ' + options.token } : {}),
+    },
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    cache: 'no-store',
+  })
+  if (!response.ok) {
+    const problem = await response.json().catch(() => null)
+    throw new HttpError(
+      response.status,
+      typeof problem?.detail === 'string'
+        ? problem.detail
+        : response.status === 401
+          ? 'Сессия завершена. Войдите снова.'
+          : response.status === 403
+            ? 'Недостаточно прав для этого действия.'
+            : 'Не удалось выполнить запрос. Попробуйте ещё раз.',
+    )
+  }
+  return response.status === 204 ? (undefined as T) : (response.json() as Promise<T>)
+}

@@ -1,26 +1,19 @@
-import { getAccessToken } from '../auth/session'
+import { getAccessToken, invalidateSession } from '../auth/session'
+import { HttpError, request } from './http'
 
-// GET requests only: retry once after a forced token refresh on HTTP 401.
-export async function api<T>(path: string, signal?: AbortSignal): Promise<T> {
-  if (!path.startsWith('/api/')) throw new Error('Некорректный адрес API.')
-
-  const send = async (forceRefresh = false) => {
-    const token = await getAccessToken(forceRefresh)
-    const baseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(/\/$/, '')
-    return fetch(`${baseUrl}${path}`, {
-      headers: { Authorization: `Bearer ${token}` },
-      signal,
-    })
+export async function apiRequest<T>(
+  path: string,
+  options: { method?: string; body?: unknown; signal?: AbortSignal } = {},
+): Promise<T> {
+  const token = await getAccessToken()
+  try {
+    return await request<T>(path, { ...options, token })
+  } catch (error) {
+    if (error instanceof HttpError && error.status === 401) invalidateSession(token)
+    throw error
   }
+}
 
-  let response = await send()
-  if (response.status === 401) response = await send(true)
-  if (!response.ok) {
-    throw new Error(
-      response.status === 403
-        ? 'Недостаточно прав для просмотра профиля. Обратитесь к администратору.'
-        : 'Профиль в сервисе пока недоступен. Повторите загрузку через несколько секунд.',
-    )
-  }
-  return response.json() as Promise<T>
+export function api<T>(path: string, signal?: AbortSignal): Promise<T> {
+  return apiRequest<T>(path, { signal })
 }

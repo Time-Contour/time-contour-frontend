@@ -1,53 +1,50 @@
-import type { KeycloakInitOptions } from 'keycloak-js'
+export const tokenStorageKey = 'time-contour:access-token'
+export type TokenClaims = { sub: string; roles: string[]; exp: number }
+// Decoding is only for local expiry handling. The server verifies signature and permissions.
+export function readClaims(token: string): TokenClaims | null {
+  try {
+    const parts = token.split('.')
+    if (parts.length !== 3 || !parts[0] || !parts[2]) return null
+    const payload = parts[1].replace(/-/g, '+').replace(/_/g, '/')
+    const claims = JSON.parse(atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, '=')))
+    if (
+      typeof claims.sub !== 'string' ||
+      !claims.sub ||
+      !Array.isArray(claims.roles) ||
+      !claims.roles.every((role: unknown) => typeof role === 'string') ||
+      !Number.isFinite(claims.exp) ||
+      claims.exp * 1000 <= Date.now()
+    )
+      return null
+    return { sub: claims.sub, roles: claims.roles, exp: claims.exp }
+  } catch {
+    return null
+  }
+}
 
-const env = import.meta.env
-export const tokenStorageKey = `time-contour:tokens:${env.VITE_KEYCLOAK_REALM || 'time-contour'}:${env.VITE_KEYCLOAK_CLIENT_ID || 'time-contour-frontend'}`
-
-type StoredTokens = { version: 1; token: string; refreshToken: string; server: string }
-const server = env.VITE_KEYCLOAK_URL || 'http://localhost:8081'
-
-export function clearStoredTokens() {
+export function clearStoredToken() {
   try {
     localStorage.removeItem(tokenStorageKey)
   } catch {
-    /* Storage can be blocked by the browser. */
+    /* Storage may be disabled. */
   }
 }
 
-export function readStoredTokens(): Pick<KeycloakInitOptions, 'token' | 'refreshToken'> {
+export function readStoredToken(): string | null {
   try {
-    const raw = localStorage.getItem(tokenStorageKey)
-    if (!raw) return {}
-    const stored: Partial<StoredTokens> = JSON.parse(raw)
-    if (
-      stored.version !== 1 ||
-      stored.server !== server ||
-      typeof stored.token !== 'string' ||
-      !stored.token ||
-      typeof stored.refreshToken !== 'string' ||
-      !stored.refreshToken
-    ) {
-      clearStoredTokens()
-      return {}
-    }
-    return { token: stored.token, refreshToken: stored.refreshToken }
+    const token = localStorage.getItem(tokenStorageKey)
+    if (token && readClaims(token)) return token
   } catch {
-    clearStoredTokens()
-    return {}
+    /* Continue without persistent storage. */
   }
+  clearStoredToken()
+  return null
 }
 
-export function storeTokens(token?: string, refreshToken?: string) {
-  if (!token || !refreshToken) {
-    clearStoredTokens()
-    return
-  }
+export function storeToken(token: string) {
   try {
-    localStorage.setItem(
-      tokenStorageKey,
-      JSON.stringify({ version: 1, token, refreshToken, server } satisfies StoredTokens),
-    )
+    localStorage.setItem(tokenStorageKey, token)
   } catch {
-    /* Authentication continues in memory when persistent storage is unavailable. */
+    /* Session remains in memory. */
   }
 }

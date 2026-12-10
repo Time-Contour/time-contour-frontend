@@ -65,8 +65,13 @@
       "backgroundStyle": "Three blurred gradient waves; no thin stroke lines"
     },
     "verification": {
-      "sourceChecks": ["build", "lint", "12 tests"],
-      "visual": "unverified: CUA native pipe unavailable"
+      "sourceChecks": ["build", "lint", "12 frontend tests"],
+      "visual": "Login and registration forms checked in browser, dark/light, required fields. Backend container not available."
+    },
+    "auth": {
+      "provider": "backend",
+      "token": "access only, 2h, localStorage",
+      "sessionCard": false
     }
   },
   "components": [
@@ -76,5 +81,5 @@
     "ProfileDetails",
     "ProfileSidebar"
   ],
-  "narrative": "Green glass workspace, real backend profile, only authorized Keycloak session metadata. No invented role, city, or security claims."
+  "narrative": "Green glass workspace, backend-only profile and local JWT auth. No session timestamps, fake city or security claims."
 }

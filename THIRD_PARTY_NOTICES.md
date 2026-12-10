@@ -42,8 +42,7 @@ SOFTWARE.
   real browser time and its own markup and SCSS, with no weather service.
 - santhosh_2608, “evil-robin-98”:
   https://uiverse.io/santhosh_2608/evil-robin-98
-  Reference for frosted form surfaces. The Keycloak theme retains standard
-  Keycloak form behavior and uses project-specific SCSS.
+  Reference for frosted form surfaces. Authentication pages use project-specific SCSS.
 
-Lucide, React, React Router, Keycloak JS and other packages retain their own
+Lucide, React, React Router and other packages retain their own
 licenses distributed with those packages. Existing project brand assets are retained.

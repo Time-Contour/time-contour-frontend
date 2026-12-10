@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { updateAccount } from '../../auth/session'
+import { AccountEditor } from './AccountEditor'
 import type { AccountAction } from '../../auth/session'
 import { useAppLayout } from '../../layouts/useAppLayout'
 import { ProfileDetails } from './ProfileDetails'
@@ -11,24 +11,28 @@ import { ProfileTabs } from './ProfileTabs'
 import { parseProfileTab } from './profile-tabs'
 import type { ProfileTab } from './profile-tabs'
 export function ProfilePage() {
-  const { user, density, setDensity, notify } = useAppLayout()
+  const { user, density, setDensity, notify, reloadProfile } = useAppLayout()
   const [searchParams, setSearchParams] = useSearchParams()
   const tab = parseProfileTab(searchParams.get('tab'))
-  const [pending, setPending] = useState(false)
+  const [editing, setEditing] = useState<AccountAction | null>(null)
+  const pending = editing !== null
   function changeTab(next: ProfileTab) {
     setSearchParams(next === 'profile' ? {} : { tab: next }, { replace: true })
   }
   async function action(name: AccountAction) {
-    setPending(true)
-    try {
-      await updateAccount(name, tab)
-    } catch {
-      notify('Не удалось открыть настройки аккаунта. Попробуйте ещё раз.')
-      setPending(false)
-    }
+    setEditing(name)
   }
   return (
     <>
+      <AccountEditor
+        action={editing}
+        user={user}
+        close={() => setEditing(null)}
+        saved={() => {
+          reloadProfile()
+          notify('Изменения сохранены.')
+        }}
+      />
       <ProfileTabs tab={tab} changeTab={changeTab} />
       <div
         className={`profile-grid ${tab === 'profile' ? 'profile-grid-overview' : ''}`}

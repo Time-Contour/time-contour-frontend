@@ -10,11 +10,9 @@
     "test": "node --experimental-vm-modules --test --test-isolation=none tests/auth.test.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "theme:build": "sass --no-source-map ../time-contour-backend/docker/keycloak/themes/time-contour/login/resources/scss/time-contour.scss ../time-contour-backend/docker/keycloak/themes/time-contour/login/resources/css/time-contour.css",
     "preview": "vite preview"
   },
   "dependencies": {
-    "keycloak-js": "^26.2.5",
     "lucide-react": "^1.83.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

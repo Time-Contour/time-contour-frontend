@@ -1,0 +1,93 @@
+.auth-page {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 88px 20px 40px;
+}
+.auth-theme {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+}
+.auth-container {
+  width: min(100%, 460px);
+}
+.auth-container > .brand {
+  justify-content: center;
+  margin-bottom: 28px;
+}
+.auth-panel {
+  padding: 30px;
+}
+.auth-panel h1 {
+  font-size: 30px;
+}
+.auth-panel > p {
+  margin-top: 10px;
+}
+.auth-panel form,
+.account-editor form {
+  margin-top: 24px;
+}
+.auth-panel fieldset,
+.account-editor fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+.auth-names {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.auth-alternative {
+  font-size: 14px;
+  text-align: center;
+}
+.auth-alternative .text-button {
+  font-size: 14px;
+}
+.password-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.password-field input {
+  padding-right: 88px;
+}
+.password-field button {
+  position: absolute;
+  right: 12px;
+  font-size: 12px;
+}
+.account-editor {
+  width: min(480px, calc(100% - 32px));
+  max-height: 85dvh;
+  padding: 26px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  color: var(--text);
+  background: var(--surface);
+}
+.account-editor::backdrop {
+  background: rgb(0 10 5 / 65%);
+  backdrop-filter: blur(5px);
+}
+@media (max-width: 480px) {
+  .auth-panel {
+    padding: 24px;
+  }
+  .auth-names {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .auth-panel input,
+  .account-editor input {
+    font-size: 16px;
+  }
+}

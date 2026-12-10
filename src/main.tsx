@@ -14,7 +14,7 @@ root.render(
   </ThemeProvider>,
 )
 
-// Initialize before BrowserRouter reads the URL; Keycloak may consume its callback.
+// Restore and validate the stored access token before rendering protected routes.
 void initAuth().then(() => {
   root.render(
     <StrictMode>
