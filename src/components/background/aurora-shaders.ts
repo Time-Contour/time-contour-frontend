@@ -13,6 +13,7 @@ uniform float uAmplitude;
 uniform vec3 uColorStops[3];
 uniform vec2 uResolution;
 uniform float uBlend;
+uniform float uLightMode;
 
 out vec4 fragColor;
 
@@ -81,6 +82,17 @@ struct ColorStop {
 
 void main() {
   vec2 uv = gl_FragCoord.xy / uResolution;
+  if (uLightMode > 0.5) {
+    float waveA = 0.64 + snoise(vec2(uv.x * 1.8 + uTime * 0.09, uTime * 0.18)) * 0.16;
+    float waveB = 0.24 + snoise(vec2(uv.x * 1.5 - uTime * 0.07, uTime * 0.14 + 4.0)) * 0.14;
+    float ribbonA = exp(-pow((uv.y - waveA) / 0.18, 2.0));
+    float ribbonB = exp(-pow((uv.y - waveB) / 0.20, 2.0));
+    float alpha = min(ribbonA * 0.42 + ribbonB * 0.32, 0.52);
+    vec3 color = mix(uColorStops[0], uColorStops[1], smoothstep(0.1, 0.9, uv.x));
+    color = mix(color, uColorStops[2], ribbonB * 0.45);
+    fragColor = vec4(color * alpha, alpha);
+    return;
+  }
   
   ColorStop colors[3];
   colors[0] = ColorStop(uColorStops[0], 0.0);

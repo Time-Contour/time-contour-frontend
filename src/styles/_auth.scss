@@ -7,7 +7,13 @@
   align-items: center;
   justify-content: center;
   gap: clamp(40px, 8vw, 140px);
-  padding: 100px 40px 60px;
+  padding: 100px 40px 88px;
+}
+.auth-page > .page-footer {
+  position: absolute;
+  inset: auto 24px 0;
+  margin: 0;
+  padding-block: 24px;
 }
 .auth-theme {
   position: absolute;
@@ -137,7 +143,7 @@
     grid-template-columns: minmax(0, 460px);
     align-content: center;
     gap: 32px;
-    padding: 88px 24px 40px;
+    padding: 88px 24px 88px;
   }
   .auth-intro > .brand {
     justify-content: center;

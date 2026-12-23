@@ -40,7 +40,7 @@
         "nav-glass": "rgb(255 255 255 / 76%)",
         "text": "#17191f",
         "secondary": "#424855",
-        "muted": "#606777",
+        "muted": "#485364",
         "line": "rgb(30 41 59 / 15%)",
         "control-border": "#9098a7",
         "accent": "#242832",
@@ -73,10 +73,14 @@
       "profileStackAt": 820,
       "drawerAt": 1180,
       "mobileAt": 600,
-      "identityStackAndTabIconsHiddenAt": 380,
       "authStackAt": 900,
       "density": "comfortable or compact, persisted in localStorage; compact reduces navigation, home row/profile and identity header spacing",
-      "coarsePointerMinimum": "44px header search/avatar/theme targets and compact drawer navigation"
+      "coarsePointerMinimum": "44px header search/avatar/theme targets and compact drawer navigation",
+      "identityMobileAt": 600,
+      "mobileAvatarSize": 52,
+      "longIdentityThreshold": 36,
+      "tabIconsHiddenAt": 380,
+      "footer": "Shared SiteFooter, centered copyright 2027 on workspace and auth routes"
     },
     "motion": {
       "backgroundStyle": "AusJobix Aurora GLSL, native WebGL2 renderer with CSS fallback",
@@ -88,10 +92,12 @@
       "maxDevicePixelRatio": 1.5,
       "hiddenDocument": "paused",
       "reducedMotion": "static Aurora frame; CSS animations and transitions disabled",
-      "lightCanvasOpacity": 0.18,
-      "lightCanvasBlendMode": "multiply",
+      "lightCanvasOpacity": 1,
+      "lightCanvasBlendMode": "normal",
       "contentEnterMs": 400,
-      "profileEnterMs": 340
+      "profileEnterMs": 340,
+      "lightColorStops": ["#7aa6c7", "#7fc8c0", "#8ca9c6"],
+      "lightMaxAlpha": 0.52
     },
     "verification": {
       "sourceOfTruth": "Current src/styles and components",
@@ -135,7 +141,8 @@
     "ProfileTabs",
     "ProfileDetails merged identity and personal data",
     "ProfileSidebar account actions",
-    "AccountEditor"
+    "AccountEditor",
+    "SiteFooter"
   ],
   "narrative": "Slate Aurora, near-black glass workspace, white pill actions and translated light theme. Unified account overview uses backend profile data and the existing local JWT flow. No fabricated session metadata or security claims."
 }

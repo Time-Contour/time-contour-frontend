@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { login, register } from '../../auth/session'
 import { Logo } from '../../components/brand/Logo'
+import { SiteFooter } from '../../components/brand/SiteFooter'
 import { AmbientBackground } from '../../components/background/AmbientBackground'
 import { ThemeToggle } from '../../components/ui/ThemeToggle'
 import { Button } from '../../components/ui/Button'
@@ -137,6 +138,7 @@ export function LoginPage({ error }: { error: string | null }) {
           </p>
         </section>
       </div>
+      <SiteFooter />
     </main>
   )
 }

@@ -1,9 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { FRAG, VERT } from './aurora-shaders'
+import { useTheme } from '../../theme/useTheme'
 
 // AusJobix Aurora shader, rendered with native WebGL instead of its OGL wrapper.
 export function AmbientBackground() {
   const canvas = useRef<HTMLCanvasElement>(null)
+  const { theme } = useTheme()
 
   useEffect(() => {
     const element = canvas.current
@@ -56,18 +58,32 @@ export function AmbientBackground() {
     gl.clearColor(0, 0, 0, 0)
     const time = gl.getUniformLocation(program, 'uTime')
     const resolution = gl.getUniformLocation(program, 'uResolution')
-    const colors = [
-      71 / 255,
-      85 / 255,
-      105 / 255,
-      100 / 255,
-      116 / 255,
-      139 / 255,
-      71 / 255,
-      85 / 255,
-      105 / 255,
-    ]
+    const colors =
+      theme === 'light'
+        ? [
+            122 / 255,
+            166 / 255,
+            199 / 255,
+            127 / 255,
+            200 / 255,
+            192 / 255,
+            140 / 255,
+            169 / 255,
+            198 / 255,
+          ]
+        : [
+            71 / 255,
+            85 / 255,
+            105 / 255,
+            100 / 255,
+            116 / 255,
+            139 / 255,
+            71 / 255,
+            85 / 255,
+            105 / 255,
+          ]
     gl.uniform3fv(gl.getUniformLocation(program, 'uColorStops[0]'), colors)
+    gl.uniform1f(gl.getUniformLocation(program, 'uLightMode'), theme === 'light' ? 1 : 0)
     gl.uniform1f(gl.getUniformLocation(program, 'uAmplitude'), 1.2)
     gl.uniform1f(gl.getUniformLocation(program, 'uBlend'), 0.6)
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -115,7 +131,7 @@ export function AmbientBackground() {
       gl.deleteShader(vertex)
       gl.deleteShader(fragment)
     }
-  }, [])
+  }, [theme])
 
   return (
     <div className="ambient-background" aria-hidden="true">

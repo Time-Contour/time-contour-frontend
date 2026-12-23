@@ -4,6 +4,7 @@ import { profileInitials } from '../api/profile-display'
 import { navigation, pageTitle } from '../app/navigation'
 import { logout } from '../auth/session'
 import { Logo } from '../components/brand/Logo'
+import { SiteFooter } from '../components/brand/SiteFooter'
 import { useDensity } from '../hooks/useDensity'
 import { useUserProfile } from '../hooks/useUserProfile'
 import { Sidebar } from './Sidebar'
@@ -159,9 +160,7 @@ export function AppLayout() {
               notify,
             }}
           />
-          <footer className="page-footer">
-            <span>© {new Date().getFullYear()} Контур сроков</span>
-          </footer>
+          <SiteFooter />
         </main>
       </div>
       <Toast message={toast} onClose={closeToast} />

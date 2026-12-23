@@ -10,12 +10,13 @@ type ActionProps = {
   action: (name: AccountAction) => Promise<void>
 }
 export function ProfileDetails({ user, pending, action }: ActionProps) {
+  const name = profileName(user)
   return (
     <section className="panel profile-panel">
-      <header className="identity-banner">
+      <header className={`identity-banner${name.length > 36 ? ' identity-banner-long' : ''}`}>
         <span className="avatar avatar-large">{profileInitials(user)}</span>
         <div>
-          <h2>{profileName(user)}</h2>
+          <h2>{name}</h2>
           <p>{user?.email || 'Почта не указана'}</p>
           <span className="employee-badge">
             <Icon name="works" size={17} />
