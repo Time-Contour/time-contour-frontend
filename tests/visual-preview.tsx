@@ -47,10 +47,29 @@ let profile = {
     : 'ivan.mareev@example.test',
   createdAt: '2026-12-01T10:00:00Z',
 }
+let notificationRequests = 0
 window.fetch = async (input, options) => {
   const url = String(input)
   if (!url.startsWith('http://localhost:8080/api/'))
     throw new Error(`Unexpected fixture request: ${url}`)
+  if (url.endsWith('/notifications')) {
+    console.info('[fixture] GET notifications', ++notificationRequests)
+    if (params.has('notificationError'))
+      return Response.json({ detail: 'Unavailable' }, { status: 503 })
+    return Response.json(
+      params.has('notificationItems')
+        ? [
+            {
+              id: 'example-notice',
+              message: 'Пример уведомления с сервера',
+              kind: 'info',
+              createdAt: new Date().toISOString(),
+              read: false,
+            },
+          ]
+        : [],
+    )
+  }
   if (params.has('error'))
     return Response.json(
       { detail: 'Не удалось загрузить профиль. Попробуйте ещё раз.' },

@@ -1,0 +1,138 @@
+.notification-trigger {
+  position: relative;
+  color: var(--secondary);
+}
+.notification-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding-inline: 4px;
+  border: 2px solid var(--shell);
+  border-radius: 999px;
+  background: var(--danger);
+  color: var(--bg);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+.notification-panel {
+  position: fixed;
+  inset: 104px max(16px, calc((100% - var(--header-width)) / 2 + 20px)) auto auto;
+  width: min(420px, calc(100% - 32px));
+  max-height: min(70dvh, 640px);
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--glass);
+  backdrop-filter: blur(24px);
+  color: var(--text);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 18%);
+  overflow: auto;
+  &:popover-open {
+    animation: content-enter 180ms var(--ease-out) both;
+  }
+}
+.notification-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 22px 22px 16px;
+  h2 {
+    font-size: 20px;
+  }
+  p {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 5px;
+  }
+}
+
+.notification-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.notification-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--line);
+  &.is-unread {
+    background: var(--accent-soft);
+  }
+  > div {
+    flex: 1;
+    min-width: 0;
+  }
+  p {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  time {
+    display: block;
+    margin-top: 7px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+}
+.notification-symbol {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--secondary);
+}
+.notification-success .notification-symbol {
+  color: var(--icon-green);
+}
+.notification-error .notification-symbol {
+  color: var(--danger);
+}
+.notification-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 26px 26px 34px;
+  text-align: center;
+  > svg {
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+  h3 {
+    font-size: 16px;
+  }
+  p {
+    margin-top: 9px;
+    color: var(--muted);
+    font-size: 13px;
+    max-width: 30ch;
+  }
+}
+
+@media (max-width: 600px) {
+  .topbar .avatar {
+    display: none;
+  }
+  .notification-panel {
+    top: 84px;
+    right: 16px;
+    max-height: calc(100dvh - 100px);
+  }
+  .notification-heading,
+  .notification-item {
+    padding-inline: 18px;
+  }
+}
+@media (pointer: coarse) {
+  .notification-panel .icon-button {
+    width: 44px;
+    min-height: 44px;
+  }
+}

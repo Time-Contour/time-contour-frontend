@@ -147,35 +147,15 @@
 .profile-data-email {
   grid-column: 1 / -1;
 }
-.profile-view-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  margin-top: 22px;
-  font-size: var(--font-caption);
-  color: var(--muted);
-  svg {
-    margin-top: 2px;
-    width: 15px;
-    height: 15px;
-  }
-}
 .panel-footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   flex-wrap: wrap;
   gap: 16px;
   margin: 0 30px;
   padding: 22px 0;
   border-top: 1px solid var(--line);
-}
-.profile-footer-note {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--muted);
-  font-size: 12px;
 }
 .profile-side {
   min-width: 0;
@@ -185,11 +165,6 @@
   h2 {
     font-size: 19px;
   }
-}
-.quick-actions-intro {
-  color: var(--muted);
-  font-size: 13px;
-  margin-top: 6px;
 }
 .quick-actions button {
   display: flex;
@@ -322,18 +297,11 @@
     color: var(--on-accent);
   }
 }
-.density-compact .profile-fields,
-.density-compact .security-main,
-.density-compact .preferences-panel {
-  padding-block: 20px;
-}
+
 @media (max-width: 1000px) {
   .profile-grid-overview {
     grid-template-columns: minmax(0, 1fr) 300px;
     gap: 20px;
-  }
-  .profile-footer-note {
-    display: none;
   }
   .panel-footer {
     justify-content: flex-end;
@@ -349,14 +317,17 @@
   .quick-actions button {
     padding: 20px 0;
   }
-  .profile-footer-note {
-    display: flex;
-  }
   .panel-footer {
-    justify-content: space-between;
+    justify-content: flex-end;
   }
 }
 @media (max-width: 600px) {
+  .profile-panel > .profile-fields {
+    display: none;
+  }
+  .profile-panel > .identity-banner {
+    border-bottom: 0;
+  }
   .tabs {
     width: 100%;
     gap: 0;
@@ -436,9 +407,6 @@
     .button {
       width: 100%;
     }
-  }
-  .profile-footer-note {
-    display: none;
   }
   .security-setting,
   .preference-row {

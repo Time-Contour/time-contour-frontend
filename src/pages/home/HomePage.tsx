@@ -47,7 +47,6 @@ export function HomePage() {
         <div className="section-heading">
           <div>
             <h2>Разделы пространства</h2>
-            <p className="muted">Все инструменты проекта в одном месте.</p>
           </div>
           <span className="table-count">{navigation.length - 1} раздела</span>
         </div>
@@ -68,14 +67,6 @@ export function HomePage() {
             ))}
         </div>
       </section>
-      <div className="home-account-link">
-        <Icon name="settings" size={16} />
-        <p>Настройки профиля и оформления доступны в личном кабинете.</p>
-        <Link to="/profile?tab=preferences">
-          Настроить
-          <Icon name="arrow" size={14} />
-        </Link>
-      </div>
     </>
   )
 }

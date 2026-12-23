@@ -28,7 +28,6 @@ export function ProfileDetails({ user, pending, action }: ActionProps) {
         <div className="section-heading">
           <div>
             <h2>Личные данные</h2>
-            <p className="muted">Основная информация, которая используется в системе.</p>
           </div>
         </div>
         <dl className="profile-data">
@@ -48,16 +47,8 @@ export function ProfileDetails({ user, pending, action }: ActionProps) {
             </dd>
           </div>
         </dl>
-        <p className="profile-view-note">
-          <Icon name="lock" size={17} />
-          Данные доступны для просмотра. Для изменений откройте настройки аккаунта.
-        </p>
       </div>
       <div className="panel-footer">
-        <span className="profile-footer-note">
-          <Icon name="lock" size={15} />
-          Личные данные аккаунта
-        </span>
         <Button disabled={pending} onClick={() => void action('UPDATE_PROFILE')}>
           Редактировать профиль
           <Icon name="arrow" size={20} />

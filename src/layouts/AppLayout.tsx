@@ -5,7 +5,6 @@ import { navigation, pageTitle } from '../app/navigation'
 import { logout } from '../auth/session'
 import { Logo } from '../components/brand/Logo'
 import { SiteFooter } from '../components/brand/SiteFooter'
-import { useDensity } from '../hooks/useDensity'
 import { useUserProfile } from '../hooks/useUserProfile'
 import { Sidebar } from './Sidebar'
 import { Icon } from '../components/ui/Icon'
@@ -13,19 +12,20 @@ import { ThemeToggle } from '../components/ui/ThemeToggle'
 import { AmbientBackground } from '../components/background/AmbientBackground'
 import { NavigationSearch } from './NavigationSearch'
 import { Toast } from '../components/ui/Toast'
+import { NotificationCenter } from '../notifications/NotificationCenter'
 
 export function AppLayout() {
   const route = useLocation().pathname
   const navigate = useNavigate()
-  const [density, setDensity] = useDensity()
   const {
     profile: user,
     loading: profileLoading,
     error: profileError,
     reload: reloadProfile,
   } = useUserProfile()
-  const [toast, notify] = useState('')
-  const closeToast = useCallback(() => notify(''), [])
+  const [toast, setToast] = useState('')
+  const notify = useCallback((message: string) => setToast(message), [])
+  const closeToast = useCallback(() => setToast(''), [])
   const drawer = useRef<HTMLDialogElement>(null)
   const menuButton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -41,7 +41,7 @@ export function AppLayout() {
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [route])
   return (
-    <div className={`app-shell density-${density}`}>
+    <div className="app-shell">
       <AmbientBackground />
       <a className="skip-link" href="#main-content">
         Перейти к содержимому
@@ -101,6 +101,7 @@ export function AppLayout() {
           </nav>
           <div className="topbar-end">
             <NavigationSearch />
+            <NotificationCenter />
             <ThemeToggle />
             <button
               className="avatar avatar-top"
@@ -131,13 +132,9 @@ export function AppLayout() {
           <div className="page-heading">
             <div>
               <h1>{pageTitle(route)}</h1>
-              <p>
-                {route === '/profile'
-                  ? 'Личные данные, безопасность и настройки вашего аккаунта.'
-                  : route === '/home'
-                    ? 'Профиль и разделы вашей рабочей среды.'
-                    : 'Управление работами и сроками команды.'}
-              </p>
+              {route === '/profile' && (
+                <p>Личные данные, безопасность и настройки вашего аккаунта.</p>
+              )}
             </div>
           </div>
           {profileError && (
@@ -155,8 +152,6 @@ export function AppLayout() {
               profileLoading,
               profileError,
               reloadProfile,
-              density,
-              setDensity,
               notify,
             }}
           />

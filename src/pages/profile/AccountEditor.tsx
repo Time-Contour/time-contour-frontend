@@ -10,8 +10,9 @@ type Props = {
   user: UserProfile | null
   close: () => void
   saved: () => void
+  failed: () => void
 }
-export function AccountEditor({ action, user, close, saved }: Props) {
+export function AccountEditor({ action, user, close, saved, failed }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
@@ -80,6 +81,7 @@ export function AccountEditor({ action, user, close, saved }: Props) {
             close()
           } catch (cause) {
             setError(cause instanceof Error ? cause.message : 'Не удалось сохранить изменения.')
+            failed()
           } finally {
             setPending(false)
           }

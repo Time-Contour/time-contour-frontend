@@ -60,7 +60,7 @@
     "layout": {
       "navigation": "floating pill topbar",
       "navigationTop": 24,
-      "navigationMaxWidth": 1440,
+      "navigationMaxWidth": 1200,
       "navigationWidth": "95%",
       "contentMaxWidth": 1200,
       "contentSideClearance": 32,
@@ -74,13 +74,13 @@
       "drawerAt": 1180,
       "mobileAt": 600,
       "authStackAt": 900,
-      "density": "comfortable or compact, persisted in localStorage; compact reduces navigation, home row/profile and identity header spacing",
-      "coarsePointerMinimum": "44px header search/avatar/theme targets and compact drawer navigation",
+      "coarsePointerMinimum": "44px controls for coarse pointers",
       "identityMobileAt": 600,
       "mobileAvatarSize": 52,
       "longIdentityThreshold": 36,
       "tabIconsHiddenAt": 380,
-      "footer": "Shared SiteFooter, centered copyright 2027 on workspace and auth routes"
+      "footer": "Shared SiteFooter, centered copyright 2027 on workspace and auth routes",
+      "mobileHeader": "Search and notifications remain visible; profile is accessible through the navigation drawer"
     },
     "motion": {
       "backgroundStyle": "AusJobix Aurora GLSL, native WebGL2 renderer with CSS fallback",
@@ -104,10 +104,10 @@
       "sourceChecks": [
         "production build PASS",
         "ESLint PASS",
-        "12 authentication tests PASS",
+        "12 authentication tests and 4 notification API tests PASS",
         "Prettier check PASS"
       ],
-      "visual": "Browser review: 320px long identity light, 390px dark, 1280px home, 1440px profile and account dialog; login and signup in both themes. No horizontal overflow measured at 320px or 390px. Final captures rechecked 320px light long profile, 1440px dark profile and compact density; all mobile tabs fit with no horizontal overflow.",
+      "visual": "Browser review: 320px long identity light, 390px dark, 1280px home, 1440px profile and account dialog; login and signup in both themes. No horizontal overflow measured at 320px or 390px. Final captures rechecked 320px light long profile, 1440px dark profile; all mobile tabs fit with no horizontal overflow.",
       "visualFixture": "Development-only tests/visual-preview.tsx; in-memory token storage and fetch; no live backend requests",
       "limits": [
         "No formal WCAG audit or translucent-surface contrast certification",
@@ -130,6 +130,15 @@
       "newRemoteTrackers": false,
       "newRuntimeDependencies": false,
       "attribution": "THIRD_PARTY_NOTICES.md"
+    },
+    "notifications": {
+      "endpoint": "GET /api/v1/notifications",
+      "loadOnEveryOpen": true,
+      "persistence": false,
+      "localGeneration": false,
+      "localReadOrClear": false,
+      "cancelsPendingRequests": true,
+      "states": ["loading", "error with retry", "empty", "server list"]
     }
   },
   "components": [
@@ -142,7 +151,8 @@
     "ProfileDetails merged identity and personal data",
     "ProfileSidebar account actions",
     "AccountEditor",
-    "SiteFooter"
+    "SiteFooter",
+    "NotificationCenter"
   ],
   "narrative": "Slate Aurora, near-black glass workspace, white pill actions and translated light theme. Unified account overview uses backend profile data and the existing local JWT flow. No fabricated session metadata or security claims."
 }

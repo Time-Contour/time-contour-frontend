@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  Bell,
   House,
   Monitor,
   Search,
@@ -28,6 +29,7 @@ import {
 } from 'lucide-react'
 
 const icons = {
+  bell: Bell,
   grid: LayoutGrid,
   home: House,
   monitor: Monitor,

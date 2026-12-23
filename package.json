@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "test": "node --experimental-vm-modules --test --test-isolation=none tests/auth.test.mjs",
+    "test": "node --experimental-vm-modules --test --test-isolation=none tests/auth.test.mjs tests/notifications.test.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "preview": "vite preview"
