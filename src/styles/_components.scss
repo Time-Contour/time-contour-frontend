@@ -32,13 +32,15 @@
   min-height: 40px;
   padding: 10px 15px;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: 999px;
   font-size: var(--font-body);
   font-weight: 500;
   line-height: 1.4;
-  color: white;
+  color: var(--on-accent);
   background: var(--accent-solid);
-  transition: background 140ms ease;
+  transition:
+    background 180ms ease,
+    transform 180ms var(--ease-out);
 }
 .button-secondary {
   color: var(--text);
@@ -97,6 +99,7 @@
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
+  backdrop-filter: blur(12px);
 }
 .section-heading {
   display: flex;
@@ -132,7 +135,7 @@
   height: 43px;
   padding: 0 12px;
   border: 1px solid var(--control-border);
-  border-radius: 6px;
+  border-radius: 12px;
   background: var(--surface-inset);
   color: var(--text);
   font-size: 14px;

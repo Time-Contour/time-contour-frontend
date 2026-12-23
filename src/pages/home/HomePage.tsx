@@ -43,7 +43,7 @@ export function HomePage() {
         </section>
         <DeskClockCard />
       </div>
-      <section className="panel workspace-index">
+      <section className="workspace-index">
         <div className="section-heading">
           <div>
             <h2>Разделы пространства</h2>
@@ -51,23 +51,22 @@ export function HomePage() {
           </div>
           <span className="table-count">{navigation.length - 1} раздела</span>
         </div>
-        <div className="workspace-table-head">
-          <span>Раздел</span>
-          <span>Доступность</span>
-          <span />
+        <div className="workspace-links">
+          {navigation
+            .filter((item) => item.path !== '/home')
+            .map((item) => (
+              <Link className="panel workspace-row" key={item.path} to={item.path}>
+                <span className="workspace-row-symbol">
+                  <Icon name={item.icon} size={18} />
+                </span>
+                <span className="workspace-row-copy">
+                  <strong>{item.label}</strong>
+                  <small>В разработке</small>
+                </span>
+                <Icon name="arrow" size={16} />
+              </Link>
+            ))}
         </div>
-        {navigation
-          .filter((item) => item.path !== '/home')
-          .map((item) => (
-            <Link className="workspace-row" key={item.path} to={item.path}>
-              <span className="workspace-row-title">
-                <Icon name={item.icon} size={18} />
-                <strong>{item.label}</strong>
-              </span>
-              <span className="workspace-state">В разработке</span>
-              <Icon name="arrow" size={16} />
-            </Link>
-          ))}
       </section>
       <div className="home-account-link">
         <Icon name="settings" size={16} />

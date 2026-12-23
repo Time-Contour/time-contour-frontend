@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { profileInitials } from '../api/profile-display'
-import { pageTitle } from '../app/navigation'
+import { navigation, pageTitle } from '../app/navigation'
+import { logout } from '../auth/session'
+import { Logo } from '../components/brand/Logo'
 import { useDensity } from '../hooks/useDensity'
 import { useUserProfile } from '../hooks/useUserProfile'
 import { Sidebar } from './Sidebar'
@@ -26,7 +28,7 @@ export function AppLayout() {
   const drawer = useRef<HTMLDialogElement>(null)
   const menuButton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
-    const mobile = window.matchMedia('(max-width: 760px)')
+    const mobile = window.matchMedia('(max-width: 1180px)')
     const closeOnDesktop = () => {
       if (!mobile.matches) drawer.current?.close()
     }
@@ -43,15 +45,16 @@ export function AppLayout() {
       <a className="skip-link" href="#main-content">
         Перейти к содержимому
       </a>
-      <aside className="sidebar">
-        <Sidebar user={user} loading={profileLoading} notify={notify} />
-      </aside>
       <dialog
         ref={drawer}
         className="mobile-drawer"
         aria-label="Меню навигации"
         onClick={(event) => {
-          if (event.target === event.currentTarget) drawer.current?.close()
+          if (
+            event.target === event.currentTarget ||
+            (event.target instanceof Element && event.target.closest('a'))
+          )
+            drawer.current?.close()
         }}
         onClose={() => {
           if (menuButton.current?.getClientRects().length) menuButton.current.focus()
@@ -66,26 +69,35 @@ export function AppLayout() {
             <Icon name="close" />
           </button>
           <Sidebar user={user} loading={profileLoading} notify={notify} />
+          <div className="drawer-theme">
+            <ThemeToggle />
+          </div>
         </div>
       </dialog>
       <div className="main-layout">
         <header className="topbar">
-          <div className="topbar-start">
-            <button
-              ref={menuButton}
-              className="icon-button mobile-menu-button"
-              onClick={() => drawer.current?.showModal()}
-              aria-label="Открыть меню"
-            >
-              <Icon name="menu" />
-            </button>
-            <span className="breadcrumb">
-              <Icon name="home" size={22} />
-              Пространство
-              <Icon name="chevron" size={12} />
-              <span>{pageTitle(route)}</span>
-            </span>
-          </div>
+          <button
+            ref={menuButton}
+            className="icon-button mobile-menu-button"
+            onClick={() => drawer.current?.showModal()}
+            aria-label="Открыть меню"
+          >
+            <Icon name="menu" />
+          </button>
+          <Link className="topbar-brand" to="/home">
+            <Logo />
+          </Link>
+          <nav className="desktop-navigation" aria-label="Основная навигация">
+            {[...navigation, { path: '/profile', label: 'Кабинет' }].map((item) => (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                className={({ isActive }) => (isActive ? 'is-active' : '')}
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
           <div className="topbar-end">
             <NavigationSearch />
             <ThemeToggle />
@@ -96,9 +108,25 @@ export function AppLayout() {
             >
               {profileInitials(user)}
             </button>
+            <button
+              className="icon-button header-logout"
+              aria-label="Выйти из аккаунта"
+              title="Выйти из аккаунта"
+              onClick={() =>
+                void logout().catch(() => notify('Не удалось завершить выход. Повторите попытку.'))
+              }
+            >
+              <Icon name="logout" size={19} />
+            </button>
           </div>
         </header>
         <main key={route} id="main-content" className="main-content" tabIndex={-1}>
+          <div className="workspace-context">
+            <Icon name="home" size={14} />
+            Контур сроков
+            <Icon name="chevron" size={12} />
+            <span>{pageTitle(route)}</span>
+          </div>
           <div className="page-heading">
             <div>
               <h1>{pageTitle(route)}</h1>

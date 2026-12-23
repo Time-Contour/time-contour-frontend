@@ -3,23 +3,75 @@
   isolation: isolate;
   min-height: 100dvh;
   display: grid;
-  place-items: center;
-  padding: 88px 20px 40px;
+  grid-template-columns: minmax(0, 560px) minmax(0, 440px);
+  align-items: center;
+  justify-content: center;
+  gap: clamp(40px, 8vw, 140px);
+  padding: 100px 40px 60px;
 }
 .auth-theme {
   position: absolute;
   top: 20px;
   right: 24px;
 }
+.auth-intro > .brand {
+  margin-bottom: 48px;
+}
+.auth-intro h2 {
+  font-size: clamp(36px, 4vw, 56px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+.auth-intro h2 span {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 3px 14px 6px;
+  border-radius: 12px;
+  background: var(--accent-solid);
+  color: var(--on-accent);
+}
+.auth-intro > p {
+  max-width: 40ch;
+  margin-top: 24px;
+  color: var(--muted);
+  font-size: 16px;
+}
+.auth-features {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px;
+}
+.auth-features > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--secondary);
+  background: var(--surface);
+  font-size: 13px;
+}
+.auth-features > span:nth-child(1) svg {
+  color: var(--icon-amber);
+}
+.auth-features > span:nth-child(2) svg {
+  color: var(--icon-blue);
+}
+.auth-features > span:nth-child(3) svg {
+  color: var(--icon-green);
+}
 .auth-container {
   width: min(100%, 460px);
 }
 .auth-container > .brand {
-  justify-content: center;
-  margin-bottom: 28px;
+  display: none;
 }
 .auth-panel {
-  padding: 30px;
+  padding: 34px;
+  border-radius: 24px;
 }
 .auth-panel h1 {
   font-size: 30px;
@@ -73,11 +125,29 @@
   border: 1px solid var(--line);
   border-radius: 16px;
   color: var(--text);
-  background: var(--surface);
+  background: var(--glass);
+  backdrop-filter: blur(24px);
 }
 .account-editor::backdrop {
-  background: rgb(0 10 5 / 65%);
+  background: rgb(0 0 0 / 60%);
   backdrop-filter: blur(5px);
+}
+@media (max-width: 900px) {
+  .auth-page {
+    grid-template-columns: minmax(0, 460px);
+    align-content: center;
+    gap: 32px;
+    padding: 88px 24px 40px;
+  }
+  .auth-intro > .brand {
+    justify-content: center;
+    margin-bottom: 0;
+  }
+  .auth-intro h2,
+  .auth-intro > p,
+  .auth-features {
+    display: none;
+  }
 }
 @media (max-width: 480px) {
   .auth-panel {

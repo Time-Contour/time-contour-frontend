@@ -1,0 +1,88 @@
+// Development-only visual fixture. No requests reach the real backend or real browser storage.
+import { createRoot } from 'react-dom/client'
+import { MemoryRouter } from 'react-router-dom'
+import { ThemeProvider } from '../src/theme/ThemeProvider'
+import App from '../src/app/App'
+import { initAuth } from '../src/auth/session'
+import '../src/styles/main.scss'
+
+if (!import.meta.env.DEV) throw new Error('Visual fixtures are available only in development.')
+const params = new URLSearchParams(location.search)
+const values = new Map<string, string>()
+Object.defineProperty(window, 'localStorage', {
+  configurable: true,
+  value: {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => values.set(key, value),
+    removeItem: (key: string) => values.delete(key),
+    clear: () => values.clear(),
+    key: (index: number) => [...values.keys()][index] ?? null,
+    get length() {
+      return values.size
+    },
+  },
+})
+const theme = params.get('theme') === 'light' ? 'light' : 'dark'
+localStorage.setItem('time-contour:theme', theme)
+document.documentElement.dataset.theme = theme
+const expiresAt = Math.floor(Date.now() / 1000) + 7200
+const token = [
+  btoa('{"alg":"fixture"}'),
+  btoa(
+    JSON.stringify({
+      sub: '00000000-0000-4000-8000-000000000001',
+      roles: ['USER'],
+      exp: expiresAt,
+    }),
+  ),
+  'fixture',
+].join('.')
+localStorage.setItem('time-contour:access-token', token)
+let profile = {
+  id: '00000000-0000-4000-8000-000000000001',
+  firstName: params.has('long') ? 'Александр-Константин' : 'Иван',
+  lastName: params.has('long') ? 'Константинопольский-Рождественский' : 'Мареев',
+  email: params.has('long')
+    ? 'alexander.konstantinopolsky@example.test'
+    : 'ivan.mareev@example.test',
+  createdAt: '2026-12-01T10:00:00Z',
+}
+window.fetch = async (input, options) => {
+  const url = String(input)
+  if (!url.startsWith('http://localhost:8080/api/'))
+    throw new Error(`Unexpected fixture request: ${url}`)
+  if (params.has('error'))
+    return Response.json(
+      { detail: 'Не удалось загрузить профиль. Попробуйте ещё раз.' },
+      { status: 503 },
+    )
+  if (options?.method === 'PATCH') profile = { ...profile, ...JSON.parse(String(options.body)) }
+  if (url.endsWith('/password'))
+    return Response.json({
+      accessToken: token,
+      tokenType: 'Bearer',
+      expiresAt: new Date(expiresAt * 1000).toISOString(),
+    })
+  if (url.endsWith('/email')) return new Response(null, { status: 204 })
+  return Response.json(profile)
+}
+await initAuth()
+createRoot(document.getElementById('root')!).render(
+  <ThemeProvider>
+    <MemoryRouter initialEntries={[params.get('route') || '/profile']}>
+      <App />
+    </MemoryRouter>
+    <div
+      style={{
+        position: 'fixed',
+        bottom: 4,
+        left: 12,
+        zIndex: 100,
+        fontSize: 10,
+        color: 'var(--muted)',
+      }}
+    >
+      Демонстрационные данные · проверка интерфейса
+    </div>
+  </ThemeProvider>,
+)

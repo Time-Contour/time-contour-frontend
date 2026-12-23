@@ -11,8 +11,8 @@ type ActionProps = {
 }
 export function ProfileDetails({ user, pending, action }: ActionProps) {
   return (
-    <div className="profile-primary">
-      <section className="panel identity-banner">
+    <section className="panel profile-panel">
+      <header className="identity-banner">
         <span className="avatar avatar-large">{profileInitials(user)}</span>
         <div>
           <h2>{profileName(user)}</h2>
@@ -22,45 +22,46 @@ export function ProfileDetails({ user, pending, action }: ActionProps) {
             Сотрудник
           </span>
         </div>
-      </section>
-      <section className="panel profile-panel">
-        <div className="profile-fields">
-          <div className="section-heading">
-            <div>
-              <h2>Личные данные</h2>
-              <p className="muted">Основная информация, которая используется в системе.</p>
-            </div>
+      </header>
+      <div className="profile-fields">
+        <div className="section-heading">
+          <div>
+            <h2>Личные данные</h2>
+            <p className="muted">Основная информация, которая используется в системе.</p>
           </div>
-          <dl className="profile-data">
-            <div>
-              <dt>Имя</dt>
-              <dd>{user?.firstName || 'Не указано'}</dd>
-            </div>
-            <div>
-              <dt>Фамилия</dt>
-              <dd>{user?.lastName || 'Не указана'}</dd>
-            </div>
-            <div className="profile-data-email">
-              <dt>Электронная почта</dt>
-              <dd>
-                <Icon name="mail" size={20} />
-                <span>{user?.email || 'Не указана'}</span>
-              </dd>
-            </div>
-          </dl>
-          <p className="profile-view-note">
-            <Icon name="lock" size={17} />
-            Данные доступны для просмотра. Для изменений откройте настройки аккаунта.
-          </p>
         </div>
-        <div className="panel-footer">
-          <span className="muted">Настройка учётной записи</span>
-          <Button disabled={pending} onClick={() => void action('UPDATE_PROFILE')}>
-            Редактировать аккаунт
-            <Icon name="arrow" size={20} />
-          </Button>
-        </div>
-      </section>
-    </div>
+        <dl className="profile-data">
+          <div>
+            <dt>Имя</dt>
+            <dd>{user?.firstName || 'Не указано'}</dd>
+          </div>
+          <div>
+            <dt>Фамилия</dt>
+            <dd>{user?.lastName || 'Не указана'}</dd>
+          </div>
+          <div className="profile-data-email">
+            <dt>Электронная почта</dt>
+            <dd>
+              <Icon name="mail" size={20} />
+              <span>{user?.email || 'Не указана'}</span>
+            </dd>
+          </div>
+        </dl>
+        <p className="profile-view-note">
+          <Icon name="lock" size={17} />
+          Данные доступны для просмотра. Для изменений откройте настройки аккаунта.
+        </p>
+      </div>
+      <div className="panel-footer">
+        <span className="profile-footer-note">
+          <Icon name="lock" size={15} />
+          Личные данные аккаунта
+        </span>
+        <Button disabled={pending} onClick={() => void action('UPDATE_PROFILE')}>
+          Редактировать профиль
+          <Icon name="arrow" size={20} />
+        </Button>
+      </div>
+    </section>
   )
 }

@@ -16,6 +16,28 @@ export function LoginPage({ error }: { error: string | null }) {
       <div className="auth-theme">
         <ThemeToggle />
       </div>
+      <div className="auth-intro">
+        <Logo />
+        <h2>
+          Каждому сроку —<br />
+          <span>своё место.</span>
+        </h2>
+        <p>Ваше рабочее пространство для управления работами, командой и сроками.</p>
+        <div className="auth-features">
+          <span>
+            <Icon name="works" size={18} />
+            Работы
+          </span>
+          <span>
+            <Icon name="users" size={18} />
+            Команда
+          </span>
+          <span>
+            <Icon name="calendar" size={18} />
+            Сроки
+          </span>
+        </div>
+      </div>
       <div className="auth-container">
         <Logo />
         <section className="panel auth-panel">

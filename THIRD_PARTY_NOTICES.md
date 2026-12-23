@@ -32,6 +32,14 @@ SOFTWARE.
 
 ## Visual references
 
+- User-supplied AusJobix project (`AusJobix/`): the Aurora GLSL shader is reused
+  from `components/Aurora.tsx` with the original homepage color stops
+  `#475569`, `#64748b`, `#475569`, amplitude 1.2, blend 0.6 and speed 0.8.
+  The renderer is adapted to native WebGL2, with reduced-motion and hidden-tab
+  handling. Floating pill navigation, white primary buttons, glass panels and
+  the amber/blue/emerald icon accents follow the supplied components.
+  The reference project's content, API, analytics and Next.js runtime are not imported.
+
 - Nightdesk, public design-system description and preview:
   https://uiverse.io/design/systems/nightdesk
   Graphite surfaces, hairline rules, cobalt emphasis and tabular numbers inform
