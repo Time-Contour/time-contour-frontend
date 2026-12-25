@@ -1,3 +1,4 @@
+import { DeleteAccount } from './DeleteAccount'
 import { Icon } from '../../components/ui/Icon'
 import { Button } from '../../components/ui/Button'
 import type { AccountAction } from '../../auth/session'
@@ -43,6 +44,7 @@ export function SecuritySettings({ user, pending, action }: ActionProps) {
         <Icon name="info" size={18} />
         Если забудете пароль, обратитесь к администратору. Восстановление через почту отключено.
       </div>
+      <DeleteAccount />
     </section>
   )
 }

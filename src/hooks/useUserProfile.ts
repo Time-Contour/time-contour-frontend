@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { clearUserProfile } from '../api/user-profile-resource'
 import { getCurrentUser } from '../api/users'
 import type { UserProfile } from '../api/users'
 
@@ -7,24 +8,27 @@ export function useUserProfile() {
   const [state, setState] = useState<ProfileState>({ profile: null, loading: true, error: '' })
   const [revision, setRevision] = useState(0)
   const reload = useCallback(() => {
+    clearUserProfile()
     setState((previous) => ({ ...previous, loading: true, error: '' }))
     setRevision((value) => value + 1)
   }, [])
   useEffect(() => {
-    const controller = new AbortController()
-    getCurrentUser(controller.signal)
+    let active = true
+    getCurrentUser()
       .then((profile) => {
-        if (!controller.signal.aborted) setState({ profile, loading: false, error: '' })
+        if (active) setState({ profile, loading: false, error: '' })
       })
       .catch((cause: unknown) => {
-        if (!controller.signal.aborted)
+        if (active)
           setState((previous) => ({
             ...previous,
             loading: false,
             error: cause instanceof Error ? cause.message : 'Не удалось загрузить профиль.',
           }))
       })
-    return () => controller.abort()
+    return () => {
+      active = false
+    }
   }, [revision])
   return { ...state, reload }
 }

@@ -8,6 +8,8 @@ const sourceNames = {
   storage: 'auth/token-storage',
   http: 'api/http',
   api: 'api/client',
+  profile: 'api/user-profile-resource',
+  users: 'api/users',
 }
 const sources = Object.fromEntries(
   await Promise.all(
@@ -88,13 +90,18 @@ async function harness({ stored, responses = [], storageBlocked = false } = {}) 
     if (path === '../api/http' || path === './http') return modules.http
     if (path === './token-storage') return modules.storage
     if (path === '../auth/session') return modules.auth
+    if (path === '../api/user-profile-resource' || path === './user-profile-resource')
+      return modules.profile
+    if (path === './client') return modules.api
     throw Error(path)
   }
-  await modules.api.link(link)
-  await modules.api.evaluate()
+  await modules.users.link(link)
+  await modules.users.evaluate()
   return {
     auth: modules.auth.namespace,
     api: modules.api.namespace,
+    users: modules.users.namespace,
+    profile: modules.profile.namespace,
     storage: modules.storage.namespace,
     requests,
     timers,
@@ -252,4 +259,33 @@ test('logout during pending restoration cannot restore the old session', async (
   await restoring
   assert.equal(h.auth.getSession().status, 'guest')
   assert.equal(h.values.size, 0)
+})
+
+test('session restoration and concurrent layout loads share one profile request', async () => {
+  const h = await harness({ stored: token(), responses: [{ status: 200, body: { id: 'one' } }] })
+  await h.auth.initAuth()
+  const [first, second] = await Promise.all([h.users.getCurrentUser(), h.users.getCurrentUser()])
+  assert.equal(first.id, 'one')
+  assert.equal(first, second)
+  assert.equal(h.requests.length, 1)
+  h.profile.clearUserProfile()
+  await h.users.getCurrentUser()
+  assert.equal(h.requests.length, 2)
+})
+
+test('profile failures can retry and logout discards cached profile', async () => {
+  const h = await harness({
+    responses: [
+      { status: 200, body: { accessToken: token() } },
+      { status: 503 },
+      { status: 200, body: { id: 'retry' } },
+    ],
+  })
+  await h.auth.login('user@example.test', 'password')
+  await assert.rejects(h.users.getCurrentUser())
+  assert.equal((await h.users.getCurrentUser()).id, 'retry')
+  await h.auth.logout()
+  await h.auth.login('user@example.test', 'password')
+  await h.users.getCurrentUser()
+  assert.equal(h.requests.length, 5)
 })

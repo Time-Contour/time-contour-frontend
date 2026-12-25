@@ -1,4 +1,7 @@
-import { api } from './client'
+import { apiRequest } from './client'
+import { getAccessToken, invalidateSession } from '../auth/session'
+import { HttpError } from './http'
+import { loadUserProfile } from './user-profile-resource'
 
 export type UserProfile = {
   id: string
@@ -8,6 +11,16 @@ export type UserProfile = {
   createdAt: string
 }
 
-export function getCurrentUser(signal?: AbortSignal) {
-  return api<UserProfile>('/api/v1/users/me', signal)
+export async function getCurrentUser() {
+  const token = await getAccessToken()
+  try {
+    return await loadUserProfile(token)
+  } catch (error) {
+    if (error instanceof HttpError && error.status === 401) invalidateSession(token)
+    throw error
+  }
+}
+
+export function deleteCurrentUser() {
+  return apiRequest<void>('/api/v1/users/me', { method: 'DELETE' })
 }

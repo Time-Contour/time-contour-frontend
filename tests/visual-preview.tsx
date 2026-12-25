@@ -1,3 +1,4 @@
+import { StrictMode } from 'react'
 // Development-only visual fixture. No requests reach the real backend or real browser storage.
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
@@ -48,10 +49,13 @@ let profile = {
   createdAt: '2026-12-01T10:00:00Z',
 }
 let notificationRequests = 0
+let profileRequests = 0
 window.fetch = async (input, options) => {
   const url = String(input)
   if (!url.startsWith('http://localhost:8080/api/'))
     throw new Error(`Unexpected fixture request: ${url}`)
+  if (url.endsWith('/users/me') && (!options?.method || options.method === 'GET'))
+    console.info('[fixture] GET profile', ++profileRequests)
   if (url.endsWith('/notifications')) {
     console.info('[fixture] GET notifications', ++notificationRequests)
     if (params.has('notificationError'))
@@ -75,6 +79,12 @@ window.fetch = async (input, options) => {
       { detail: 'Не удалось загрузить профиль. Попробуйте ещё раз.' },
       { status: 503 },
     )
+  if (url.endsWith('/users/me') && options?.method === 'DELETE') {
+    console.info('[fixture] DELETE account')
+    if (params.has('deleteError'))
+      return Response.json({ detail: 'Не удалось удалить аккаунт.' }, { status: 409 })
+    return new Response(null, { status: 204 })
+  }
   if (options?.method === 'PATCH') profile = { ...profile, ...JSON.parse(String(options.body)) }
   if (url.endsWith('/password'))
     return Response.json({
@@ -87,21 +97,23 @@ window.fetch = async (input, options) => {
 }
 await initAuth()
 createRoot(document.getElementById('root')!).render(
-  <ThemeProvider>
-    <MemoryRouter initialEntries={[params.get('route') || '/profile']}>
-      <App />
-    </MemoryRouter>
-    <div
-      style={{
-        position: 'fixed',
-        bottom: 4,
-        left: 12,
-        zIndex: 100,
-        fontSize: 10,
-        color: 'var(--muted)',
-      }}
-    >
-      Демонстрационные данные · проверка интерфейса
-    </div>
-  </ThemeProvider>,
+  <StrictMode>
+    <ThemeProvider>
+      <MemoryRouter initialEntries={[params.get('route') || '/profile']}>
+        <App />
+      </MemoryRouter>
+      <div
+        style={{
+          position: 'fixed',
+          bottom: 4,
+          left: 12,
+          zIndex: 100,
+          fontSize: 10,
+          color: 'var(--muted)',
+        }}
+      >
+        Демонстрационные данные · проверка интерфейса
+      </div>
+    </ThemeProvider>
+  </StrictMode>,
 )

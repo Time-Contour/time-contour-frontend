@@ -1,3 +1,4 @@
+import { clearUserProfile, loadUserProfile } from '../api/user-profile-resource'
 import { HttpError, request } from '../api/http'
 import {
   clearStoredToken,
@@ -33,6 +34,7 @@ export function invalidateSession(expectedToken?: string) {
   if (expectedToken && token !== expectedToken) return
   clearTimeout(timer)
   token = null
+  clearUserProfile()
   clearStoredToken()
   publish({ status: 'guest', error: 'Сессия завершена. Войдите снова.' })
 }
@@ -61,7 +63,7 @@ export function initAuth(): Promise<void> {
       return
     }
     try {
-      await request('/api/v1/users/me', { token: saved })
+      await loadUserProfile(saved)
       if (session.status !== 'loading') return
       acceptToken(saved)
     } catch (error) {
@@ -102,6 +104,7 @@ export function replaceAccessToken(response: AuthResponse) {
 export async function logout() {
   clearTimeout(timer)
   token = null
+  clearUserProfile()
   clearStoredToken()
   publish({ status: 'guest', error: null })
 }
@@ -120,6 +123,7 @@ window.addEventListener('storage', (event) => {
   else {
     clearTimeout(timer)
     token = null
+    clearUserProfile()
     publish({ status: 'guest', error: null })
   }
 })
