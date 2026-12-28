@@ -20,15 +20,22 @@ export function useNotifications() {
     request.current?.abort()
     const controller = new AbortController()
     request.current = controller
-    setState({ status: 'loading', items: [] })
+    setState((current) => ({ status: 'loading', items: current.items }))
     try {
       const items = await getNotifications(controller.signal)
       if (!controller.signal.aborted) setState({ status: 'ready', items })
     } catch {
-      if (!controller.signal.aborted) setState({ status: 'error', items: [] })
+      if (!controller.signal.aborted) setState((current) => ({ status: 'error', items: current.items }))
     }
   }, [])
 
-  useEffect(() => cancel, [cancel])
+  useEffect(() => {
+    void load()
+    const interval = window.setInterval(() => void load(), 30_000)
+    return () => {
+      window.clearInterval(interval)
+      cancel()
+    }
+  }, [cancel, load])
   return { ...state, load, cancel, markRead }
 }
