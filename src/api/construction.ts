@@ -19,6 +19,7 @@ export type ProjectView = {
   planStartDate: string
   planEndDate: string
   role: ProjectRole
+  departmentId: string | null
 }
 
 export type WorkView = {
