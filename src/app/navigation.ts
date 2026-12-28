@@ -4,6 +4,7 @@ export const navigation = [
   { path: '/departments', label: 'Задачи отделов', icon: 'users' },
   { path: '/risks', label: 'Риски', icon: 'risk' },
   { path: '/reports', label: 'Отчёты', icon: 'chart' },
+  { path: '/assistant', label: 'AI-ассистент', icon: 'sparkles' },
 ] as const
 
 export function pageTitle(pathname: string): string {
