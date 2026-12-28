@@ -97,7 +97,7 @@ export function WorksPage() {
   }, [selectedProjectId])
 
   useEffect(() => {
-    void loadWorks()
+    void Promise.resolve().then(() => loadWorks())
   }, [loadWorks])
 
   const filteredWorks = useMemo(() => {
