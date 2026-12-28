@@ -1,7 +1,10 @@
-export const apiOrigin = (import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(
-  /\/$/,
-  '',
-)
+const configuredApiOrigin = import.meta.env.VITE_API_URL?.trim()
+
+// Local development may use a separate backend. Production defaults to the same
+// origin so deployments behind a reverse proxy do not accidentally call localhost.
+export const apiOrigin = (
+  configuredApiOrigin || (import.meta.env.DEV ? 'http://localhost:8080' : '')
+).replace(/\/$/, '')
 export class HttpError extends Error {
   status: number
   constructor(status: number, message: string) {
