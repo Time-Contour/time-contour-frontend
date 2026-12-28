@@ -7,9 +7,8 @@ export function Toast({ message, onClose }: ToastProps) {
     const timer = window.setTimeout(onClose, 5000)
     return () => window.clearTimeout(timer)
   }, [message, onClose])
-  if (!message) return null
   return (
-    <div className="toast" role="status">
+    <div className="toast" role="status" hidden={!message} aria-atomic="true">
       <Icon name="info" size={19} />
       <span>{message}</span>
       <button className="icon-button" aria-label="Закрыть уведомление" onClick={onClose}>

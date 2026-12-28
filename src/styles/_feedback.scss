@@ -1,7 +1,7 @@
 .toast {
   position: fixed;
   z-index: 100;
-  bottom: 24px;
+  top: 112px;
   right: 24px;
   display: flex;
   align-items: center;
@@ -15,9 +15,31 @@
   color: var(--text);
   font-size: var(--font-small);
   line-height: 1.6;
+  box-shadow: 0 8px 32px rgb(0 0 0 / 18%);
+  transition:
+    opacity 180ms ease-out,
+    transform 180ms var(--ease-out);
+  &[hidden] {
+    display: none;
+  }
+  @starting-style {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  @media (max-width: 600px) {
+    top: 82px;
+    right: 12px;
+    width: calc(100% - 24px);
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
 .toast > span {
   flex: 1;
+  overflow-wrap: anywhere;
 }
 .toast > svg {
   color: var(--accent);

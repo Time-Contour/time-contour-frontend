@@ -622,8 +622,8 @@
   border-top: 1px solid var(--line);
 }
 .task-edit-area .form-actions { justify-content: flex-end; }
-.risk-page-intro p { max-width: 80ch; color: var(--muted); font-size: 13px; line-height: 1.6; }
 .risk-analysis-layout {
+  overflow-wrap: anywhere;
   display: grid;
   grid-template-columns: minmax(260px, 0.72fr) minmax(0, 1.28fr);
   align-items: start;

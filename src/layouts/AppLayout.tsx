@@ -26,6 +26,7 @@ const roleLabels: Record<string, string> = {
 export function AppLayout() {
   const route = useLocation().pathname
   const navigate = useNavigate()
+  const assistant = route === '/assistant' || route === '/assistant/'
   const {
     profile: user,
     loading: profileLoading,
@@ -49,7 +50,9 @@ export function AppLayout() {
       const items = await getProjects(userId)
       setProjects(items)
       setSelectedProjectId((current) =>
-        current && items.some((project) => project.id === current) ? current : (items[0]?.id ?? null),
+        current && items.some((project) => project.id === current)
+          ? current
+          : (items[0]?.id ?? null),
       )
     } catch (error) {
       setProjectError(error instanceof Error ? error.message : 'Не удалось загрузить проекты.')
@@ -176,55 +179,64 @@ export function AppLayout() {
             </button>
           </div>
         </header>
-        <main key={route} id="main-content" className="main-content" tabIndex={-1}>
-          <div className="workspace-context">
-            <Icon name="home" size={14} />
-            Контур сроков
-            <Icon name="chevron" size={12} />
-            <span>{pageTitle(route)}</span>
-          </div>
-          {route !== '/profile' && (
-            <div className="project-context-bar">
-              <label htmlFor="active-project">Объект</label>
-              {projectLoading ? (
-                <span className="muted">Загружаем проекты…</span>
-              ) : projects.length > 0 ? (
-                <>
-                  <select
-                    id="active-project"
-                    value={selectedProjectId ?? ''}
-                    onChange={(event) => selectProject(event.target.value)}
-                  >
-                    {projects.map((project) => (
-                      <option key={project.id} value={project.id}>
-                        {project.name}
-                      </option>
-                    ))}
-                  </select>
-                  {selectedProject && (
-                    <span className="project-role">
-                      {roleLabels[selectedProject.role] ?? 'Участник проекта'}
-                    </span>
+        <main
+          key={route}
+          id="main-content"
+          className={assistant ? 'main-content assistant-layout' : 'main-content'}
+          tabIndex={-1}
+        >
+          {!assistant && (
+            <>
+              <div className="workspace-context">
+                <Icon name="home" size={14} />
+                Контур сроков
+                <Icon name="chevron" size={12} />
+                <span>{pageTitle(route)}</span>
+              </div>
+              {route !== '/profile' && (
+                <div className="project-context-bar">
+                  <label htmlFor="active-project">Объект</label>
+                  {projectLoading ? (
+                    <span className="muted">Загружаем проекты…</span>
+                  ) : projects.length > 0 ? (
+                    <>
+                      <select
+                        id="active-project"
+                        value={selectedProjectId ?? ''}
+                        onChange={(event) => selectProject(event.target.value)}
+                      >
+                        {projects.map((project) => (
+                          <option key={project.id} value={project.id}>
+                            {project.name}
+                          </option>
+                        ))}
+                      </select>
+                      {selectedProject && (
+                        <span className="project-role">
+                          {roleLabels[selectedProject.role] ?? 'Участник проекта'}
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <span className="muted">{projectError || 'Нет доступных проектов'}</span>
                   )}
-                </>
-              ) : (
-                <span className="muted">{projectError || 'Нет доступных проектов'}</span>
+                  {projectError && (
+                    <button className="text-button" onClick={() => void reloadProjects()}>
+                      Повторить
+                    </button>
+                  )}
+                </div>
               )}
-              {projectError && (
-                <button className="text-button" onClick={() => void reloadProjects()}>
-                  Повторить
-                </button>
-              )}
-            </div>
+              <div className="page-heading">
+                <div>
+                  <h1>{pageTitle(route)}</h1>
+                  {route === '/profile' && (
+                    <p>Личные данные, безопасность и настройки вашего аккаунта.</p>
+                  )}
+                </div>
+              </div>
+            </>
           )}
-          <div className="page-heading">
-            <div>
-              <h1>{pageTitle(route)}</h1>
-              {route === '/profile' && (
-                <p>Личные данные, безопасность и настройки вашего аккаунта.</p>
-              )}
-            </div>
-          </div>
           {profileError && (
             <div className="notice notice-error profile-error" role="alert">
               <Icon name="info" size={18} />
@@ -250,7 +262,7 @@ export function AppLayout() {
               reloadProjects,
             }}
           />
-          <SiteFooter />
+          {!assistant && <SiteFooter />}
         </main>
       </div>
       <Toast message={toast} onClose={closeToast} />

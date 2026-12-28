@@ -6,6 +6,44 @@ export type AssistantTurn = {
   content: string
 }
 
+export const questionLimit = 4000
+
+export function chatContext(history: AssistantTurn[], question: string) {
+  const turns: AssistantTurn[] = [{ role: 'user', content: question }]
+  let remaining = 16000 - question.length
+  for (let i = history.length - 1; i > 0 && turns.length + 2 <= 20; i -= 2) {
+    const user = history[i - 1]
+    const reply = history[i]
+    if (
+      user.role !== 'user' ||
+      reply.role !== 'assistant' ||
+      !user.content.trim() ||
+      !reply.content.trim()
+    )
+      continue
+    // Keep the full reply on screen. Only the context sent back to the model is bounded.
+    const content = reply.content
+      .slice(0, questionLimit)
+      .replace(/[\uD800-\uDBFF]$/, '')
+      .trim()
+    remaining -= user.content.length + content.length
+    if (remaining < 0) break
+    if (content) turns.unshift(user, { role: 'assistant', content })
+  }
+  return turns
+}
+
+export function generationError(cause: unknown) {
+  if (cause instanceof HttpError) {
+    if (cause.status === 429)
+      return 'Лимит исчерпан. Новые генерации будут доступны в 00:00 по Москве.'
+    if (cause.status === 400 || cause.status === 413)
+      return 'Проверьте текст вопроса. Максимум 4000 символов.'
+    if (cause.status === 401) return 'Сессия истекла. Войдите снова.'
+  }
+  return 'Не удалось получить ответ. Попробуйте ещё раз.'
+}
+
 export async function streamAssistantReply(
   messages: AssistantTurn[],
   onToken: (token: string) => void,
@@ -18,7 +56,7 @@ export async function streamAssistantReply(
     headers: {
       Authorization: 'Bearer ' + token,
       'Content-Type': 'application/json',
-      Accept: 'text/event-stream',
+      Accept: 'text/event-stream, application/problem+json',
     },
     body: JSON.stringify({ messages }),
     cache: 'no-store',
@@ -26,39 +64,42 @@ export async function streamAssistantReply(
 
   if (!response.ok) {
     if (response.status === 401) invalidateSession(token)
-    const problem = await response.json().catch(() => null)
-    throw new HttpError(
-      response.status,
-      typeof problem?.detail === 'string'
-        ? problem.detail
-        : 'Не удалось получить ответ ассистента.',
-    )
+    throw new HttpError(response.status, 'Не удалось получить ответ.')
   }
-  if (!response.body) throw new Error('Сервер не поддерживает потоковую передачу ответа.')
+  if (!response.body) throw new Error('Empty stream')
 
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
   let buffer = ''
+  let hasText = false
   try {
     while (true) {
       const { value, done } = await reader.read()
-      if (done) break
+      if (done) throw new Error('Incomplete stream')
       buffer += decoder.decode(value, { stream: true })
       const events = buffer.split(/\r?\n\r?\n/)
       buffer = events.pop() ?? ''
       for (const event of events) {
         const lines = event.split(/\r?\n/)
-        const eventType = lines.find((line) => line.startsWith('event:'))?.slice(6).trim()
+        const type = lines
+          .find((line) => line.startsWith('event:'))
+          ?.slice(6)
+          .trim()
+        if (type === 'error') throw new Error('Generation failed')
+        if (type === 'done' && hasText) return
+        if (type !== 'token') continue
         const data = lines
           .filter((line) => line.startsWith('data:'))
-          .map((line) => line.slice(5).trimStart())
+          .map((line) => line.slice(5))
           .join('\n')
-        if (!data) continue
-        if (eventType === 'error') throw new Error(data)
-        if (eventType === 'token') onToken(data)
+        const text: unknown = JSON.parse(data)?.text
+        if (typeof text !== 'string') throw new Error('Invalid token')
+        if (text.trim()) hasText = true
+        onToken(text)
       }
     }
   } finally {
+    await reader.cancel().catch(() => undefined)
     reader.releaseLock()
   }
 }

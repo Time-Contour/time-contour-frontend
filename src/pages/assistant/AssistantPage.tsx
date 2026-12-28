@@ -1,128 +1,212 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { streamAssistantReply, type AssistantTurn } from '../../api/assistant'
+import {
+  chatContext,
+  generationError,
+  questionLimit,
+  streamAssistantReply,
+  type AssistantTurn,
+} from '../../api/assistant'
 import { Icon } from '../../components/ui/Icon'
+import { useAppLayout } from '../../layouts/useAppLayout'
+import { useGenerationQuota } from '../../hooks/useGenerationQuota'
+
+type Exchange = {
+  question: string
+  answer: string
+  state: 'streaming' | 'complete' | 'interrupted'
+}
 
 export function AssistantPage() {
-  const [messages, setMessages] = useState<AssistantTurn[]>([])
+  const { notify } = useAppLayout()
+  const { label, exhausted, refresh, usage } = useGenerationQuota()
+  const [exchanges, setExchanges] = useState<Exchange[]>([])
   const [prompt, setPrompt] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
   const controller = useRef<AbortController | null>(null)
-  const bottom = useRef<HTMLDivElement>(null)
+  const conversation = useRef<HTMLDivElement>(null)
+  const input = useRef<HTMLTextAreaElement>(null)
+  const follow = useRef(true)
+  const busy = exchanges.at(-1)?.state === 'streaming'
 
-  useEffect(() => {
-    bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-  }, [messages])
+  useLayoutEffect(() => {
+    const panel = conversation.current
+    if (panel && follow.current) panel.scrollTop = panel.scrollHeight
+  }, [exchanges])
 
-  useEffect(() => () => controller.current?.abort(), [])
+  useEffect(
+    () => () => {
+      controller.current?.abort()
+      controller.current = null
+    },
+    [],
+  )
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const content = prompt.trim()
-    if (!content || busy) return
-    const nextMessages: AssistantTurn[] = [...messages, { role: 'user', content }]
-    setMessages([...nextMessages, { role: 'assistant', content: '' }])
+    const question = prompt.trim()
+    if (!question || controller.current || exhausted) return
+    const history = exchanges
+      .filter((x) => x.state === 'complete')
+      .flatMap<AssistantTurn>((x) => [
+        { role: 'user', content: x.question },
+        { role: 'assistant', content: x.answer },
+      ])
+    const active = new AbortController()
+    controller.current = active
+    follow.current = true
+    let answer = ''
+    const show = (state: Exchange['state']) =>
+      setExchanges([...exchanges, { question, answer, state }])
+    show('streaming')
     setPrompt('')
-    setError('')
-    setBusy(true)
-    const activeController = new AbortController()
-    controller.current = activeController
     try {
-      await streamAssistantReply(nextMessages.slice(-20), (token) => {
-        setMessages((current) => {
-          const updated = [...current]
-          const last = updated[updated.length - 1]
-          if (last?.role === 'assistant') updated[updated.length - 1] = { ...last, content: last.content + token }
-          return updated
-        })
-      }, activeController.signal)
+      await streamAssistantReply(
+        chatContext(history, question),
+        (token) => {
+          if (active.signal.aborted) return
+          answer += token
+          show('streaming')
+        },
+        active.signal,
+      )
+      if (controller.current === active) show('complete')
     } catch (cause) {
-      if (!activeController.signal.aborted) {
-        const message = cause instanceof Error ? cause.message : 'Не удалось получить ответ.'
-        setError(message)
-        setMessages((current) => current.at(-1)?.content ? current : current.slice(0, -1))
-      }
+      if (controller.current !== active) return
+      if (answer.trim()) show('interrupted')
+      else setExchanges(exchanges)
+      setPrompt(question)
+      if (!active.signal.aborted) notify(generationError(cause))
     } finally {
-      if (controller.current === activeController) {
+      if (controller.current === active) {
         controller.current = null
-        setBusy(false)
+        void refresh()
       }
     }
   }
 
-  function stop() {
-    controller.current?.abort()
-    controller.current = null
-    setBusy(false)
-  }
-
-  function clearChat() {
-    if (busy) return
-    setMessages([])
-    setError('')
-  }
-
   return (
-    <section className="assistant-page" aria-label="AI-ассистент">
-      <div className="assistant-intro">
-        <div className="assistant-mark"><Icon name="sparkles" size={22} /></div>
+    <section className="assistant-page" aria-labelledby="assistant-heading">
+      <header className="assistant-intro">
+        <Icon name="sparkles" size={23} />
         <div>
-          <h2>Помощник по строительному проекту</h2>
-          <p>Задавайте вопросы о планировании, сроках, зависимостях и управлении рисками.</p>
+          <h1 id="assistant-heading">AI-ассистент</h1>
+          <span
+            className="generation-count"
+            role="status"
+            title="Генерации на сегодня. Обновление в 00:00 по Москве"
+          >
+            {label}
+            {usage && !exhausted && <span className="assistant-unit"> генераций на сегодня</span>}
+          </span>
         </div>
-        <button className="button button-secondary assistant-clear" onClick={clearChat} disabled={busy || messages.length === 0}>
-          Новый чат
+        <button
+          className="button button-secondary assistant-clear"
+          onClick={() => {
+            setExchanges([])
+            setPrompt('')
+            input.current?.focus()
+          }}
+          disabled={busy || !exchanges.length}
+        >
+          <Icon name="plus" size={17} /> Новый чат
         </button>
-      </div>
-      <div className="assistant-disclaimer">
-        Ассистент пока отвечает на основе контекста диалога, а не напрямую читает данные выбранного объекта.
-        Проверяйте рекомендации по фактическим данным системы.
-      </div>
-      <div className="assistant-conversation" aria-live="polite" aria-relevant="additions text">
-        {messages.length === 0 ? (
+      </header>
+      <div
+        className="assistant-conversation"
+        ref={conversation}
+        role="log"
+        aria-label="Диалог"
+        aria-busy={busy}
+        onScroll={(event) => {
+          const panel = event.currentTarget
+          follow.current = panel.scrollHeight - panel.clientHeight - panel.scrollTop < 48
+        }}
+      >
+        {!exchanges.length ? (
           <div className="assistant-empty">
-            <Icon name="sparkles" size={34} />
-            <h3>С чего начнём?</h3>
-            <p>Например: «Как оценить влияние задержки поставки на критический путь?»</p>
+            <h2>{exhausted ? 'На сегодня всё' : 'С чего начнём?'}</h2>
+            {exhausted ? (
+              <p>Лимит обновится в полночь по Москве.</p>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setPrompt('Как сократить отставание от графика?')
+                  input.current?.focus()
+                }}
+              >
+                Как сократить отставание от графика? <Icon name="arrow" size={16} />
+              </button>
+            )}
           </div>
-        ) : messages.map((message, index) => (
-          <article className={`assistant-message ${message.role}`} key={index}>
-            <span className="assistant-message-label">{message.role === 'user' ? 'Вы' : 'Контур AI'}</span>
-            <p>{message.content || (busy && index === messages.length - 1 ? 'Печатает…' : '')}</p>
-          </article>
-        ))}
-        <div ref={bottom} />
+        ) : (
+          exchanges.map(({ question, answer, state }, index) => (
+            <article className="assistant-exchange" key={index}>
+              <p className="assistant-question">
+                <span className="sr-only">Вы: </span>
+                {question}
+              </p>
+              <div className="assistant-reply">
+                <Icon name="sparkles" size={18} />
+                <div>
+                  <p>
+                    <span className="sr-only">Ассистент: </span>
+                    {answer || 'Печатает…'}
+                  </p>
+                  {state === 'interrupted' && <small>Ответ прерван</small>}
+                </div>
+              </div>
+            </article>
+          ))
+        )}
       </div>
-      {error && <p className="assistant-error" role="alert">{error}</p>}
       <form className="assistant-composer" onSubmit={send}>
-        <label className="sr-only" htmlFor="assistant-prompt">Ваш вопрос</label>
+        <label className="sr-only" htmlFor="assistant-prompt">
+          Ваш вопрос
+        </label>
         <textarea
           id="assistant-prompt"
+          ref={input}
           value={prompt}
           onChange={(event) => setPrompt(event.target.value)}
-          placeholder="Напишите вопрос…"
-          rows={2}
-          maxLength={4000}
-          disabled={busy}
+          placeholder={exhausted ? 'Лимит исчерпан' : 'Напишите вопрос…'}
+          rows={1}
+          maxLength={questionLimit}
+          readOnly={busy || exhausted}
           onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey) {
+            if (
+              event.key === 'Enter' &&
+              !event.shiftKey &&
+              !event.nativeEvent.isComposing &&
+              !window.matchMedia('(pointer: coarse)').matches
+            ) {
               event.preventDefault()
               event.currentTarget.form?.requestSubmit()
             }
           }}
         />
         {busy ? (
-          <button type="button" className="button button-secondary assistant-stop" onClick={stop}>
-            <Icon name="close" size={17} /> Остановить
+          <button
+            key="stop"
+            type="button"
+            className="button button-secondary"
+            aria-label="Остановить"
+            onClick={() => controller.current?.abort()}
+          >
+            <Icon name="close" size={20} /> <span>Остановить</span>
           </button>
         ) : (
-          <button type="submit" className="button button-primary" disabled={!prompt.trim()}>
-            <Icon name="arrow" size={17} /> Отправить
+          <button
+            key="send"
+            type="submit"
+            className="button"
+            aria-label="Отправить"
+            disabled={!prompt.trim() || exhausted}
+          >
+            <Icon name="arrow" size={20} /> <span>Отправить</span>
           </button>
         )}
       </form>
-      <p className="assistant-hint">Enter — отправить · Shift + Enter — новая строка</p>
     </section>
   )
 }

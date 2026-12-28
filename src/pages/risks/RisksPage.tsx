@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { generationError } from '../../api/assistant'
+import { useGenerationQuota } from '../../hooks/useGenerationQuota'
 import { Link } from 'react-router-dom'
 import {
   analyzeRisk,
@@ -68,7 +70,7 @@ export function RisksPage() {
   const [analysisLoading, setAnalysisLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const [analysisError, setAnalysisError] = useState('')
+  const quota = useGenerationQuota()
   const [formError, setFormError] = useState('')
   const [decision, setDecision] = useState('')
   const [action, setAction] = useState('')
@@ -103,16 +105,16 @@ export function RisksPage() {
   }, [loadRisks])
 
   const runAnalysis = async () => {
-    if (!selectedProjectId || !selectedWorkId) return
+    if (!selectedProjectId || !selectedWorkId || analysisLoading) return
     setAnalysisLoading(true)
-    setAnalysisError('')
     setAnalysis(null)
     try {
       setAnalysis(await analyzeRisk(selectedProjectId, selectedWorkId))
     } catch (reason) {
-      setAnalysisError(reason instanceof Error ? reason.message : 'Не удалось получить анализ риска.')
+      notify(generationError(reason))
     } finally {
       setAnalysisLoading(false)
+      void quota.refresh()
     }
   }
 
@@ -156,19 +158,16 @@ export function RisksPage() {
 
   return (
     <div className="construction-page">
-      <div className="risk-page-intro">
-        <p>Числовой прогноз рассчитывается backend по темпу, календарю и зависимостям. AI помогает объяснить причины и предложить действия.</p>
-      </div>
       <div className="risk-analysis-layout">
         <section className="risk-work-list-panel">
           <div className="section-heading">
-            <div><span className="eyebrow">ТРЕБУЮТ ВНИМАНИЯ</span><h2>Работы под риском</h2></div>
+            <h2>Работы под риском</h2>
             <span className="table-count">{risks.length}</span>
           </div>
           <div className="risk-select-list">
             {risks.map((work) => (
               <RiskWorkCard key={work.id} work={work} active={work.id === selectedWorkId}
-                onSelect={() => { setSelectedWorkId(work.id); setAnalysis(null); setAnalysisError('') }} />
+                onSelect={() => { setSelectedWorkId(work.id); setAnalysis(null) }} />
             ))}
           </div>
         </section>
@@ -193,13 +192,13 @@ export function RisksPage() {
                 <div className="work-reasons"><strong>Факторы риска</strong><ul>{selectedWork.riskReasons.map((reason) => <li key={reason}>{reason}</li>)}</ul></div>
               )}
               <div className="form-actions">
-                <Button onClick={() => void runAnalysis()} disabled={analysisLoading}>
+                <Button onClick={() => void runAnalysis()} disabled={analysisLoading || (quota.usage?.riskUsesModel && quota.exhausted)}>
                   <Icon name="sparkles" size={16} /> {analysisLoading ? 'Получаем анализ…' : 'Объяснить риск с AI'}
                 </Button>
+                {quota.usage?.riskUsesModel && <span className="generation-count">{quota.label}</span>}
               </div>
-              {analysisError && <p className="form-error" role="alert">{analysisError}</p>}
               {analysisLoading && <div className="inline-loading"><Loader /><span>Подготавливаем объяснение…</span></div>}
-              {analysis && (
+              {analysis?.work.id === selectedWorkId && (
                 <div className="ai-analysis-result">
                   <div className="ai-analysis-heading"><h3>Объяснение и рекомендации</h3><span className="source-tag">{sourceLabels[analysis.source] || analysis.source}</span></div>
                   <p>{analysis.summary}</p>
