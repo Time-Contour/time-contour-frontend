@@ -42,11 +42,11 @@ export function AppLayout() {
   const drawer = useRef<HTMLDialogElement>(null)
   const menuButton = useRef<HTMLButtonElement>(null)
 
-  const loadProjects = useCallback(async (force = false) => {
+  const loadProjects = useCallback(async (userId: string) => {
     setProjectLoading(true)
     setProjectError('')
     try {
-      const items = await getProjects(force)
+      const items = await getProjects(userId)
       setProjects(items)
       setSelectedProjectId((current) =>
         current && items.some((project) => project.id === current) ? current : (items[0]?.id ?? null),
@@ -58,13 +58,27 @@ export function AppLayout() {
     }
   }, [])
 
-  const reloadProjects = useCallback(() => loadProjects(true), [loadProjects])
+  const reloadProjects = useCallback(
+    () => (user?.id ? loadProjects(user.id) : Promise.resolve()),
+    [loadProjects, user?.id],
+  )
   const selectProject = useCallback((projectId: string) => setSelectedProjectId(projectId), [])
   const selectedProject = projects.find((project) => project.id === selectedProjectId) ?? null
 
   useEffect(() => {
-    void Promise.resolve().then(() => loadProjects())
-  }, [loadProjects])
+    if (!user?.id) return
+    void Promise.resolve().then(() => {
+      setProjects([])
+      setSelectedProjectId(null)
+      return loadProjects(user.id)
+    })
+  }, [loadProjects, user?.id])
+
+  useEffect(() => {
+    if (!profileLoading && !user?.id) {
+      void Promise.resolve().then(() => setProjectLoading(false))
+    }
+  }, [profileLoading, user?.id])
 
   useEffect(() => {
     const mobile = window.matchMedia('(max-width: 1180px)')
