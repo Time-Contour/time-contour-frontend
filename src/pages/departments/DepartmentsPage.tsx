@@ -24,6 +24,7 @@ const statusLabels: Record<DepartmentTaskStatus, string> = {
   COMPLETED: 'Готова',
 }
 const statusOptions = Object.entries(statusLabels) as [DepartmentTaskStatus, string][]
+const defaultDueDate = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10)
 function dateLabel(value: string | null) {
   if (!value) return 'Не задана'
   return new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -44,12 +45,6 @@ function TaskCard({
   const [blockerReason, setBlockerReason] = useState(task.blockerReason || '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-
-  useEffect(() => {
-    setStatus(task.status)
-    setExpectedReadyDate(task.expectedReadyDate || '')
-    setBlockerReason(task.blockerReason || '')
-  }, [task])
 
   const save = async () => {
     setSaving(true)
@@ -130,7 +125,7 @@ export function DepartmentsPage() {
     departmentId: '',
     title: '',
     description: '',
-    dueDate: new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10),
+    dueDate: defaultDueDate,
     expectedReadyDate: '',
     workId: '',
   })
@@ -171,7 +166,7 @@ export function DepartmentsPage() {
   }, [selectedProjectId])
 
   useEffect(() => {
-    void loadData()
+    void Promise.resolve().then(() => loadData())
   }, [loadData])
 
   const saveTask = async (taskId: string, payload: DepartmentTaskUpdatePayload) => {
