@@ -1,4 +1,4 @@
-import { api } from './client'
+import { api, apiRequest } from './client'
 
 export type NotificationDto = {
   id: string
@@ -6,6 +6,10 @@ export type NotificationDto = {
   createdAt: string
   read: boolean
   kind?: 'info' | 'success' | 'error'
+}
+
+export async function markNotificationRead(notificationId: string): Promise<void> {
+  await apiRequest<void>(`/api/v1/notifications/${encodeURIComponent(notificationId)}/read`, { method: 'PATCH' })
 }
 
 export async function getNotifications(signal?: AbortSignal): Promise<NotificationDto[]> {
