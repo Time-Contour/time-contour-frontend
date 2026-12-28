@@ -90,7 +90,7 @@ export function NotificationCenter() {
                 key={item.id}
                 className={`notification-item notification-${item.kind || 'info'}${item.read ? '' : ' is-unread'}`}
               >
-                <button className="notification-item-action" onClick={() => !item.read && void markRead(item.id)} aria-label={item.read ? 'Уведомление прочитано' : 'Отметить уведомление прочитанным'}>
+                <button className="notification-item-action" onClick={() => !item.read && void markRead(item.id).catch(() => load())} aria-label={item.read ? 'Уведомление прочитано' : 'Отметить уведомление прочитанным'}>
                 <span className="notification-symbol">
                   <Icon
                     name={
