@@ -30,9 +30,10 @@ export function useNotifications() {
   }, [])
 
   useEffect(() => {
-    void load()
+    const initialLoad = window.setTimeout(() => void load(), 0)
     const interval = window.setInterval(() => void load(), 30_000)
     return () => {
+      window.clearTimeout(initialLoad)
       window.clearInterval(interval)
       cancel()
     }
