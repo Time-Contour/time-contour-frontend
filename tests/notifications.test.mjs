@@ -22,14 +22,17 @@ async function harness(responses) {
   const requests = []
   const context = vm.createContext({ Date })
   const client = new vm.SyntheticModule(
-    ['api'],
+    ['api', 'apiRequest'],
     function () {
       this.setExport('api', async (path, signal) => {
         if (signal?.aborted) throw signal.reason
-        requests.push({ path, signal })
+        requests.push({ path, signal, method: 'GET' })
         const response = responses.shift()
         if (response instanceof Error) throw response
         return response
+      })
+      this.setExport('apiRequest', async (path, options) => {
+        requests.push({ path, method: options?.method || 'GET' })
       })
     },
     { context },
@@ -40,7 +43,7 @@ async function harness(responses) {
     return client
   })
   await module.evaluate()
-  return { load: module.namespace.getNotifications, requests }
+  return { load: module.namespace.getNotifications, markRead: module.namespace.markNotificationRead, requests }
 }
 
 test('notifications are requested again every time without a local cache', async () => {
@@ -86,4 +89,13 @@ test('request failures and cancellation propagate to the panel loader', async ()
   controller.abort()
   await assert.rejects(h.load(controller.signal), (error) => error === controller.signal.reason)
   assert.equal(h.requests.length, 1)
+})
+
+test('notifications can be marked as read through the authenticated PATCH endpoint', async () => {
+  const h = await harness([])
+  await h.markRead('notice-1')
+  assert.deepEqual(h.requests, [{
+    path: '/api/v1/notifications/notice-1/read',
+    method: 'PATCH',
+  }])
 })
