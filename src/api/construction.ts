@@ -165,7 +165,6 @@ export type RiskDecisionPayload = {
 }
 
 const pending = new Map<string, Promise<unknown>>()
-let projectsPromise: Promise<ProjectView[]> | null = null
 
 function dedupe<T>(key: string, load: () => Promise<T>): Promise<T> {
   const existing = pending.get(key)
@@ -175,13 +174,8 @@ function dedupe<T>(key: string, load: () => Promise<T>): Promise<T> {
   return promise
 }
 
-export function getProjects(force = false): Promise<ProjectView[]> {
-  if (!force && projectsPromise) return projectsPromise
-  projectsPromise = apiRequest<ProjectView[]>('/api/v1/projects').catch((error) => {
-    projectsPromise = null
-    throw error
-  })
-  return projectsPromise
+export function getProjects(userId: string): Promise<ProjectView[]> {
+  return dedupe(`projects:${userId}`, () => apiRequest<ProjectView[]>('/api/v1/projects'))
 }
 
 export function getOverview(projectId: string) {
