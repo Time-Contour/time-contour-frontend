@@ -60,7 +60,7 @@ export function AppLayout() {
 
   const reloadProjects = useCallback(
     () => (user?.id ? loadProjects(user.id) : Promise.resolve()),
-    [loadProjects, user?.id],
+    [loadProjects, user],
   )
   const selectProject = useCallback((projectId: string) => setSelectedProjectId(projectId), [])
   const selectedProject = projects.find((project) => project.id === selectedProjectId) ?? null
