@@ -13,7 +13,7 @@ const dateFormat = new Intl.DateTimeFormat('ru', {
 export function NotificationCenter() {
   const id = useId()
   const [open, setOpen] = useState(false)
-  const { status, items, load, cancel } = useNotifications()
+  const { status, items, load, cancel, markRead } = useNotifications()
   const unread = items.filter((item) => !item.read).length
 
   return (
@@ -90,6 +90,7 @@ export function NotificationCenter() {
                 key={item.id}
                 className={`notification-item notification-${item.kind || 'info'}${item.read ? '' : ' is-unread'}`}
               >
+                <button className="notification-item-action" onClick={() => !item.read && void markRead(item.id)} aria-label={item.read ? 'Уведомление прочитано' : 'Отметить уведомление прочитанным'}>
                 <span className="notification-symbol">
                   <Icon
                     name={
@@ -104,6 +105,7 @@ export function NotificationCenter() {
                     {dateFormat.format(new Date(item.createdAt))}
                   </time>
                 </div>
+                </button>
               </li>
             ))}
           </ul>
