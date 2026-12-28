@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { getNotifications } from '../api/notifications'
+import { getNotifications, markNotificationRead } from '../api/notifications'
 import type { NotificationDto } from '../api/notifications'
 
 type State = {
@@ -11,6 +11,10 @@ export function useNotifications() {
   const [state, setState] = useState<State>({ status: 'idle', items: [] })
   const request = useRef<AbortController | null>(null)
   const cancel = useCallback(() => request.current?.abort(), [])
+  const markRead = useCallback(async (id: string) => {
+    await markNotificationRead(id)
+    setState((current) => ({ ...current, items: current.items.map((item) => item.id === id ? { ...item, read: true } : item) }))
+  }, [])
 
   const load = useCallback(async () => {
     request.current?.abort()
@@ -26,5 +30,5 @@ export function useNotifications() {
   }, [])
 
   useEffect(() => cancel, [cancel])
-  return { ...state, load, cancel }
+  return { ...state, load, cancel, markRead }
 }
