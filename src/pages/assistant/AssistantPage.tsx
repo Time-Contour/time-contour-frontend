@@ -1,4 +1,5 @@
-import { FormEvent, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
 import { streamAssistantReply, type AssistantTurn } from '../../api/assistant'
 import { Icon } from '../../components/ui/Icon'
 
@@ -40,18 +41,19 @@ export function AssistantPage() {
       if (!activeController.signal.aborted) {
         const message = cause instanceof Error ? cause.message : 'Не удалось получить ответ.'
         setError(message)
-        setMessages((current) => current.at(-1)?.content
-          ? current
-          : current.slice(0, -1))
+        setMessages((current) => current.at(-1)?.content ? current : current.slice(0, -1))
       }
     } finally {
-      if (controller.current === activeController) controller.current = null
-      setBusy(false)
+      if (controller.current === activeController) {
+        controller.current = null
+        setBusy(false)
+      }
     }
   }
 
   function stop() {
     controller.current?.abort()
+    controller.current = null
     setBusy(false)
   }
 
