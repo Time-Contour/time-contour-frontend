@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { profileInitials } from '../api/profile-display'
+import { getProjects, type ProjectView } from '../api/construction'
 import { navigation, pageTitle } from '../app/navigation'
 import { logout } from '../auth/session'
 import { Logo } from '../components/brand/Logo'
@@ -14,6 +15,14 @@ import { NavigationSearch } from './NavigationSearch'
 import { Toast } from '../components/ui/Toast'
 import { NotificationCenter } from '../notifications/NotificationCenter'
 
+const roleLabels: Record<string, string> = {
+  PROJECT_MANAGER: 'Руководитель проекта',
+  FOREMAN: 'Прораб',
+  BRIGADIER: 'Бригадир',
+  DEPARTMENT_HEAD: 'Руководитель отдела',
+  DEPARTMENT_MEMBER: 'Сотрудник отдела',
+}
+
 export function AppLayout() {
   const route = useLocation().pathname
   const navigate = useNavigate()
@@ -26,8 +35,37 @@ export function AppLayout() {
   const [toast, setToast] = useState('')
   const notify = useCallback((message: string) => setToast(message), [])
   const closeToast = useCallback(() => setToast(''), [])
+  const [projects, setProjects] = useState<ProjectView[]>([])
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null)
+  const [projectLoading, setProjectLoading] = useState(true)
+  const [projectError, setProjectError] = useState('')
   const drawer = useRef<HTMLDialogElement>(null)
   const menuButton = useRef<HTMLButtonElement>(null)
+
+  const loadProjects = useCallback(async (force = false) => {
+    setProjectLoading(true)
+    setProjectError('')
+    try {
+      const items = await getProjects(force)
+      setProjects(items)
+      setSelectedProjectId((current) =>
+        current && items.some((project) => project.id === current) ? current : (items[0]?.id ?? null),
+      )
+    } catch (error) {
+      setProjectError(error instanceof Error ? error.message : 'Не удалось загрузить проекты.')
+    } finally {
+      setProjectLoading(false)
+    }
+  }, [])
+
+  const reloadProjects = useCallback(() => loadProjects(true), [loadProjects])
+  const selectProject = useCallback((projectId: string) => setSelectedProjectId(projectId), [])
+  const selectedProject = projects.find((project) => project.id === selectedProjectId) ?? null
+
+  useEffect(() => {
+    void loadProjects()
+  }, [loadProjects])
+
   useEffect(() => {
     const mobile = window.matchMedia('(max-width: 1180px)')
     const closeOnDesktop = () => {
@@ -36,10 +74,12 @@ export function AppLayout() {
     mobile.addEventListener('change', closeOnDesktop)
     return () => mobile.removeEventListener('change', closeOnDesktop)
   }, [])
+
   useEffect(() => {
     drawer.current?.close()
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [route])
+
   return (
     <div className="app-shell">
       <AmbientBackground />
@@ -129,6 +169,40 @@ export function AppLayout() {
             <Icon name="chevron" size={12} />
             <span>{pageTitle(route)}</span>
           </div>
+          {route !== '/profile' && (
+            <div className="project-context-bar">
+              <label htmlFor="active-project">Объект</label>
+              {projectLoading ? (
+                <span className="muted">Загружаем проекты…</span>
+              ) : projects.length > 0 ? (
+                <>
+                  <select
+                    id="active-project"
+                    value={selectedProjectId ?? ''}
+                    onChange={(event) => selectProject(event.target.value)}
+                  >
+                    {projects.map((project) => (
+                      <option key={project.id} value={project.id}>
+                        {project.name}
+                      </option>
+                    ))}
+                  </select>
+                  {selectedProject && (
+                    <span className="project-role">
+                      {roleLabels[selectedProject.role] ?? 'Участник проекта'}
+                    </span>
+                  )}
+                </>
+              ) : (
+                <span className="muted">{projectError || 'Нет доступных проектов'}</span>
+              )}
+              {projectError && (
+                <button className="text-button" onClick={() => void reloadProjects()}>
+                  Повторить
+                </button>
+              )}
+            </div>
+          )}
           <div className="page-heading">
             <div>
               <h1>{pageTitle(route)}</h1>
@@ -153,6 +227,13 @@ export function AppLayout() {
               profileError,
               reloadProfile,
               notify,
+              projects,
+              selectedProjectId,
+              selectedProject,
+              selectProject,
+              projectLoading,
+              projectError,
+              reloadProjects,
             }}
           />
           <SiteFooter />
