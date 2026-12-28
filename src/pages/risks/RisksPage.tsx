@@ -20,6 +20,7 @@ const riskLabels: Record<RiskLevel, string> = {
   CRITICAL: 'Критический',
   INSUFFICIENT_DATA: 'Недостаточно данных',
 }
+const defaultFollowUpDate = new Date(Date.now() + 86400000).toISOString().slice(0, 10)
 const sourceLabels: Record<string, string> = {
   LOCAL_MOCK: 'Локальная демонстрация',
   DEEPSEEK: 'DeepSeek',
@@ -71,9 +72,7 @@ export function RisksPage() {
   const [formError, setFormError] = useState('')
   const [decision, setDecision] = useState('')
   const [action, setAction] = useState('')
-  const [followUpDate, setFollowUpDate] = useState(
-    new Date(Date.now() + 86400000).toISOString().slice(0, 10),
-  )
+  const [followUpDate, setFollowUpDate] = useState(defaultFollowUpDate)
 
   const canDecide = selectedProject?.role === 'PROJECT_MANAGER' || selectedProject?.role === 'FOREMAN'
   const selectedWork = risks.find((work) => work.id === selectedWorkId) ?? null
@@ -100,7 +99,7 @@ export function RisksPage() {
   }, [selectedProjectId])
 
   useEffect(() => {
-    void loadRisks()
+    void Promise.resolve().then(() => loadRisks())
   }, [loadRisks])
 
   const runAnalysis = async () => {
