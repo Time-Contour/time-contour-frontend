@@ -81,7 +81,7 @@ async function harness({ stored, responses = [], storageBlocked = false } = {}) 
       new vm.SourceTextModule(text, {
         context,
         initializeImportMeta(meta) {
-          meta.env = {}
+          meta.env = { DEV: true }
         },
       }),
     ]),
