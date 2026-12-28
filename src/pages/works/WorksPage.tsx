@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { createWork, getWorks, type WorkCreatePayload, type WorkStatus, type WorkView } from '../../api/construction'
 import { Button } from '../../components/ui/Button'
@@ -110,7 +110,7 @@ export function WorksPage() {
     })
   }, [works, query, statusFilter])
 
-  const saveWork = async (event: React.FormEvent<HTMLFormElement>) => {
+  const saveWork = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!selectedProjectId) return
     setSaving(true)
