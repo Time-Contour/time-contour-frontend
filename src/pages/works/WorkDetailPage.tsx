@@ -70,7 +70,7 @@ export function WorkDetailPage() {
   }, [selectedProjectId, workId])
 
   useEffect(() => {
-    void loadWork()
+    void Promise.resolve().then(() => loadWork())
   }, [loadWork])
 
   const saveReport = async (event: FormEvent<HTMLFormElement>) => {
