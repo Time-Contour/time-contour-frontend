@@ -63,7 +63,7 @@ export function AppLayout() {
   const selectedProject = projects.find((project) => project.id === selectedProjectId) ?? null
 
   useEffect(() => {
-    void loadProjects()
+    void Promise.resolve().then(() => loadProjects())
   }, [loadProjects])
 
   useEffect(() => {
