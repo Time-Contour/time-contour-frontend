@@ -71,7 +71,7 @@ export function HomePage() {
   }, [selectedProjectId])
 
   useEffect(() => {
-    void loadOverview()
+    void Promise.resolve().then(() => loadOverview())
   }, [loadOverview])
 
   if (projectLoading || loading) {
