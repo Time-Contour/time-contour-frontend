@@ -10,6 +10,7 @@ import { WorkDetailPage } from '../pages/works/WorkDetailPage'
 import { DepartmentsPage } from '../pages/departments/DepartmentsPage'
 import { RisksPage } from '../pages/risks/RisksPage'
 import { ReportsPage } from '../pages/reports/ReportsPage'
+import { AssistantPage } from '../pages/assistant/AssistantPage'
 import { NotFoundPage } from '../pages/workspace/NotFoundPage'
 
 export default function App() {
@@ -31,6 +32,7 @@ export default function App() {
         <Route path="departments" element={<DepartmentsPage />} />
         <Route path="risks" element={<RisksPage />} />
         <Route path="reports" element={<ReportsPage />} />
+        <Route path="assistant" element={<AssistantPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
