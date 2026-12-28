@@ -112,7 +112,7 @@ function TaskCard({
 }
 
 export function DepartmentsPage() {
-  const { selectedProjectId, selectedProject, notify } = useAppLayout()
+  const { selectedProjectId, selectedProject, user, notify } = useAppLayout()
   const [tasks, setTasks] = useState<DepartmentTaskView[]>([])
   const [departments, setDepartments] = useState<DepartmentView[]>([])
   const [works, setWorks] = useState<WorkView[]>([])
@@ -132,7 +132,9 @@ export function DepartmentsPage() {
 
   const role = selectedProject?.role
   const canCreate = role === 'PROJECT_MANAGER' || role === 'FOREMAN' || role === 'DEPARTMENT_HEAD'
-  const canUpdate = Boolean(role)
+  const availableDepartments = role === 'DEPARTMENT_HEAD'
+    ? departments.filter((department) => department.id === selectedProject?.departmentId)
+    : departments
 
   const loadData = useCallback(async () => {
     if (!selectedProjectId) {
@@ -155,7 +157,9 @@ export function DepartmentsPage() {
       setWorks(workData)
       setForm((current) => ({
         ...current,
-        departmentId: current.departmentId || departmentData[0]?.id || '',
+        departmentId: current.departmentId || (role === 'DEPARTMENT_HEAD'
+          ? selectedProject?.departmentId || ''
+          : departmentData[0]?.id || ''),
         workId: current.workId || workData[0]?.id || '',
       }))
     } catch (reason) {
@@ -163,7 +167,7 @@ export function DepartmentsPage() {
     } finally {
       setLoading(false)
     }
-  }, [selectedProjectId])
+  }, [selectedProjectId, selectedProject?.departmentId, role])
 
   useEffect(() => {
     void Promise.resolve().then(() => loadData())
@@ -217,7 +221,7 @@ export function DepartmentsPage() {
           <div className="section-heading"><div><span className="eyebrow">ОБЕСПЕЧЕНИЕ РАБОТ</span><h2>Новая задача отдела</h2></div></div>
           <div className="form-grid form-grid-two">
             <label>Отдел<select required value={form.departmentId} onChange={(e) => setForm({ ...form, departmentId: e.target.value })}>
-              {departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}
+              {availableDepartments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}
             </select></label>
             <label>Связанная работа<select required value={form.workId} onChange={(e) => setForm({ ...form, workId: e.target.value })}>
               {works.map((work) => <option key={work.id} value={work.id}>{work.code} · {work.title}</option>)}
@@ -236,7 +240,12 @@ export function DepartmentsPage() {
         <section className="panel empty-section"><p>{error}</p><Button secondary onClick={() => void loadData()}>Повторить</Button></section>
       ) : tasks.length ? (
         <div className="department-task-grid">
-          {tasks.map((task) => <TaskCard key={task.id} task={task} canUpdate={canUpdate} onSave={saveTask} />)}
+          {tasks.map((task) => {
+            const canUpdateTask = role === 'PROJECT_MANAGER' || role === 'FOREMAN'
+              || (role === 'DEPARTMENT_HEAD' && selectedProject?.departmentId === task.departmentId)
+              || (role === 'DEPARTMENT_MEMBER' && task.assigneeUserId === user?.id)
+            return <TaskCard key={task.id} task={task} canUpdate={canUpdateTask} onSave={saveTask} />
+          })}
         </div>
       ) : (
         <section className="panel empty-section">
