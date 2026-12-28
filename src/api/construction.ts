@@ -73,6 +73,8 @@ export type OverviewView = {
 
 export type ReportView = {
   id: string
+  workCode: string
+  workTitle: string
   reportDate: string
   completedVolume: number
   workerCount: number
@@ -261,7 +263,7 @@ export async function acceptWork(projectId: string, workId: string) {
 export async function returnWork(projectId: string, workId: string, comment: string) {
   await apiRequest<void>(`/api/v1/projects/${projectId}/works/${workId}/return`, {
     method: 'POST',
-    body: comment,
+    body: { comment },
   })
   invalidateProjectRequests(projectId)
 }
