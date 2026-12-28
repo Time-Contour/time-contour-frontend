@@ -35,7 +35,7 @@ export function ReportsPage() {
   }, [selectedProjectId])
 
   useEffect(() => {
-    void loadReports()
+    void Promise.resolve().then(() => loadReports())
   }, [loadReports])
 
   if (loading) return <div className="panel page-loading"><Loader /><span>Загружаем отчёты…</span></div>
