@@ -56,6 +56,7 @@ window.fetch = async (input, options) => {
     throw new Error(`Unexpected fixture request: ${url}`)
   if (url.endsWith('/users/me') && (!options?.method || options.method === 'GET'))
     console.info('[fixture] GET profile', ++profileRequests)
+  if (url.endsWith('/projects')) return Response.json([])
   if (url.endsWith('/notifications')) {
     console.info('[fixture] GET notifications', ++notificationRequests)
     if (params.has('notificationError'))

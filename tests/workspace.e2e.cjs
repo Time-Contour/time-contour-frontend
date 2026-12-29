@@ -1,0 +1,232 @@
+// Run against the built site with Playwright and Chrome. No server, credentials or paid AI required.
+const { chromium } = require('playwright')
+const assert = require('node:assert/strict')
+const path = require('node:path')
+const { tmpdir } = require('node:os')
+const origin = 'http://localhost:5173'
+const dept = {
+  id: 'd',
+  code: 'CONSTRUCTION',
+  name: 'Строительное производство',
+  kind: 'CONSTRUCTION',
+}
+const members = ['PROJECT_MANAGER', 'FOREMAN', 'BRIGADIER', 'WORKER'].map((role, i) => ({
+  id: 'm' + i,
+  userId: 'u' + i,
+  departmentId: i ? 'd' : null,
+  supervisorMemberId: i ? 'm' + (i - 1) : null,
+  name: [
+    'Алексей Орлов',
+    'Дмитрий Соколов',
+    'Павел Кузнецов',
+    'Александр-Константин Константинопольский-Рождественский',
+  ][i],
+  role,
+  editable: i > 0,
+}))
+const task = {
+  id: 'w',
+  code: 'W-002',
+  title: 'Укладка плитки в коридоре',
+  departmentId: 'd',
+  assigneeMemberId: 'm3',
+  status: 'PLANNED',
+  plannedEnd: '2027-01-05',
+  completedVolume: 0,
+  plannedVolume: 200,
+  unit: 'м²',
+  progress: 0,
+  actions: ['comment'],
+  aiStatus: 'ANALYZED',
+}
+const risk = {
+  id: 'r',
+  severity: 'HIGH',
+  current: true,
+  title: 'Возможная задержка поставки плитки',
+  description: 'Срок начала укладки может измениться.',
+  status: 'OPEN',
+  lastDetectedAt: '2026-12-29T10:00:00Z',
+  relatedTasks: { causeTaskIds: ['s'], affectedTaskIds: ['w'] },
+  evidence: ['Поставщик перенёс отгрузку'],
+  potentialConsequences: 'Смещение срока укладки',
+  recommendations: [{ title: 'Проверить срок', responsibleRole: 'FOREMAN' }],
+}
+async function check(browser, width) {
+  const p = await browser.newPage({
+    viewport: { width, height: 820 },
+    hasTouch: width < 1024,
+    reducedMotion: 'reduce',
+  })
+  p.setDefaultTimeout(5000)
+  const errors = []
+  p.on('pageerror', (err) => errors.push(err.message))
+  const token =
+    'fake.' +
+    Buffer.from(
+      JSON.stringify({ sub: 'u0', roles: ['USER'], exp: Date.now() / 1000 + 3600 }),
+    ).toString('base64url') +
+    '.test'
+  await p.addInitScript(
+    ({ token, width }) => {
+      localStorage.setItem('time-contour:access-token', token)
+      if (width === 390) localStorage.setItem('time-contour:theme', 'light')
+    },
+    { token, width },
+  )
+  let worker = false,
+    attempts = 0,
+    comment = ''
+  await p.route('**/*', async (r) => {
+    const req = r.request(),
+      url = new URL(req.url()),
+      a = url.pathname,
+      key = a.split('/').pop()
+    if (a.startsWith('/api/')) {
+      const me = members[worker ? 3 : 0]
+      const data = {
+        me: {
+          id: me.userId,
+          firstName: 'Иван',
+          lastName: 'Тест',
+          email: 'test@example.com',
+          roleNames: ['USER'],
+        },
+        projects: [
+          {
+            id: 'p',
+            code: 'ZHK',
+            name: 'ЖК Северный',
+            role: me.role,
+            memberId: me.id,
+            timezone: 'Europe/Moscow',
+            planStartDate: '2026-12-01',
+            planEndDate: '2027-05-01',
+          },
+          {
+            id: 'p2',
+            code: 'SECOND',
+            name: 'Второй проект',
+            role: 'WORKER',
+            memberId: 'm3',
+            timezone: 'UTC',
+          },
+        ],
+        organization: {
+          members,
+          departments: [dept],
+          roles: worker ? [] : ['BRIGADIER', 'WORKER'],
+          manageDepartments: !worker,
+          memberId: me.id,
+        },
+        candidates: [
+          {
+            person: { name: 'Новый сотрудник', id: 'u4', email: 'new@example.org' },
+            assigned: false,
+          },
+        ],
+        supervisors: ['m2'],
+        tasks: { items: [task], total: 1, creatable: worker ? [] : ['d'] },
+        w: { task, assignees: [], related: [] },
+        risks: {
+          items: [risk],
+          total: 1,
+          links: [
+            { id: 'w', code: 'W-002', title: task.title, readable: true },
+            { id: 's', code: 'S-001', title: 'Закупить плитку', readable: false },
+          ],
+          analysis: {
+            blocked: 1,
+            overdue: 0,
+            analyzedAt: risk.lastDetectedAt,
+            states: { ANALYZED: 3 },
+          },
+          manage: !worker,
+          provider: 'LOCAL_MOCK',
+        },
+      }
+      if (a.endsWith('/p2/tasks'))
+        return r.fulfill({ json: { items: [], creatable: [], total: 0 } })
+      if (req.method() !== 'GET') {
+        if (key === 'members') {
+          assert.deepEqual(req.postDataJSON(), {
+            userId: 'u4',
+            departmentId: 'd',
+            supervisorMemberId: 'm2',
+            role: 'WORKER',
+          })
+          if (++attempts === 1)
+            return r.fulfill({ status: 409, json: { detail: 'Повторное назначение' } })
+        } else if (key === 'comments') comment = req.postDataJSON().text
+        else errors.push(a)
+        return r.fulfill({ status: 201, json: 'new-id' })
+      }
+      return r.fulfill({ json: data[key] ?? [] })
+    }
+    if (req.resourceType() === 'document') return r.fulfill({ path: 'dist/index.html' })
+    if (a.startsWith('/assets/') || a === '/favicon.svg') return r.fulfill({ path: 'dist' + a })
+    return r.abort()
+  })
+  async function size(tag) {
+    const overflow = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+    assert.equal(overflow, 0, tag + ' overflow ' + width)
+    if (process.env.TC_SCREENSHOTS)
+      await p.screenshot({ path: path.join(tmpdir(), width + tag + '.png') })
+  }
+  await p.goto(origin + '/organization')
+  const button = p.getByRole('button', { name: 'Добавить участника' })
+  await button.waitFor()
+  await size('tree')
+  if (width === 360) {
+    await p.evaluate(() => (document.documentElement.style.fontSize = '125%'))
+    await size('scaled')
+    await p.evaluate(() => (document.documentElement.style.fontSize = ''))
+  }
+  await button.click()
+  const d = p.getByRole('dialog')
+  await d.getByText('Новый сотрудник').click()
+  await d.locator('select').nth(0).selectOption('WORKER')
+  await d.locator('select').nth(1).selectOption('d')
+  await d.locator('select').nth(2).selectOption('m2')
+  await size('dialog')
+  await d.getByRole('button', { name: 'Добавить', exact: true }).click()
+  await d.getByText(/Повторное назначение/).waitFor()
+  await d.getByRole('button', { name: 'Добавить', exact: true }).click()
+  await d.waitFor({ state: 'hidden' })
+  await p.goto(origin + '/tasks')
+  await p.getByRole('button', { name: 'Новая задача' }).click()
+  await p.keyboard.press('Escape')
+  await d.waitFor({ state: 'hidden' })
+  await p.getByRole('searchbox', { name: 'Поиск задач' }).fill('Плитка')
+  await p.locator('#active-project').selectOption('p2')
+  await p.getByText('Нет задач по выбранным условиям.').waitFor()
+  assert.equal(await p.getByRole('searchbox', { name: 'Поиск задач' }).inputValue(), '')
+  assert.equal(await p.getByRole('button', { name: 'Новая задача' }).count(), 0)
+  assert.equal(await p.getByText(task.title).count(), 0)
+  worker = true
+  await p.goto(origin + '/risks')
+  await p.getByText('Связанные задачи').click()
+  await size('risks')
+  assert.equal(await p.getByRole('link', { name: /S-001/ }).count(), 0)
+  await p.getByRole('link', { name: /W-002/ }).click()
+  await p.locator('textarea').fill('Материал получен')
+  await size('task')
+  assert.equal(await p.getByText(/Назначить исполнителя|Указать объём|Принять работу/).count(), 0)
+  await p.getByRole('button', { name: 'Отправить' }).click()
+  await p.getByText('Комментарий добавлен').waitFor()
+  assert.equal(comment, 'Материал получен')
+  assert.deepEqual(errors, [])
+  console.log('Passed', width)
+  await p.close()
+}
+;(async () => {
+  const browser = await chromium.launch({ channel: 'chrome', headless: true })
+  try {
+    for (const width of [360, 390, 768, 1024, 1440]) await check(browser, width)
+  } finally {
+    await browser.close()
+  }
+})().catch((e) => {
+  console.error(e)
+  process.exitCode = 1
+})

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { profileInitials } from '../api/profile-display'
-import { getProjects, type ProjectView } from '../api/construction'
+import { getProjects, roleLabels, type ProjectView } from '../api/construction'
 import { navigation, pageTitle } from '../app/navigation'
 import { logout } from '../auth/session'
 import { Logo } from '../components/brand/Logo'
@@ -14,14 +14,6 @@ import { AmbientBackground } from '../components/background/AmbientBackground'
 import { NavigationSearch } from './NavigationSearch'
 import { Toast } from '../components/ui/Toast'
 import { NotificationCenter } from '../notifications/NotificationCenter'
-
-const roleLabels: Record<string, string> = {
-  PROJECT_MANAGER: 'Руководитель проекта',
-  FOREMAN: 'Прораб',
-  BRIGADIER: 'Бригадир',
-  DEPARTMENT_HEAD: 'Руководитель отдела',
-  DEPARTMENT_MEMBER: 'Сотрудник отдела',
-}
 
 export function AppLayout() {
   const route = useLocation().pathname
@@ -43,11 +35,14 @@ export function AppLayout() {
   const drawer = useRef<HTMLDialogElement>(null)
   const menuButton = useRef<HTMLButtonElement>(null)
 
-  const loadProjects = useCallback(async (userId: string) => {
-    setProjectLoading(true)
+  const latestLoad = useRef(0)
+  const loadProjects = useCallback(async (userId: string, background = false) => {
+    const sequence = ++latestLoad.current
+    if (!background) setProjectLoading(true)
     setProjectError('')
     try {
       const items = await getProjects(userId)
+      if (sequence !== latestLoad.current) return
       setProjects(items)
       setSelectedProjectId((current) =>
         current && items.some((project) => project.id === current)
@@ -55,12 +50,21 @@ export function AppLayout() {
           : (items[0]?.id ?? null),
       )
     } catch (error) {
+      if (sequence !== latestLoad.current) return
       setProjectError(error instanceof Error ? error.message : 'Не удалось загрузить проекты.')
     } finally {
-      setProjectLoading(false)
+      if (sequence === latestLoad.current) setProjectLoading(false)
     }
   }, [])
 
+  useEffect(() => {
+    if (!user?.id) return
+    function refresh() {
+      if (user?.id) void loadProjects(user.id, true)
+    }
+    window.addEventListener('focus', refresh)
+    return () => window.removeEventListener('focus', refresh)
+  }, [user?.id, loadProjects])
   const reloadProjects = useCallback(
     () => (user?.id ? loadProjects(user.id) : Promise.resolve()),
     [loadProjects, user],
@@ -126,7 +130,12 @@ export function AppLayout() {
           >
             <Icon name="close" />
           </button>
-          <Sidebar user={user} loading={profileLoading} notify={notify} />
+          <Sidebar
+            worker={selectedProject?.role === 'WORKER'}
+            user={user}
+            loading={profileLoading}
+            notify={notify}
+          />
           <div className="drawer-theme">
             <ThemeToggle />
           </div>
@@ -180,7 +189,11 @@ export function AppLayout() {
           </div>
         </header>
         <main
-          key={route}
+          key={
+            assistant
+              ? route
+              : route + selectedProjectId + selectedProject?.role + selectedProject?.departmentId
+          }
           id="main-content"
           className={assistant ? 'main-content assistant-layout' : 'main-content'}
           tabIndex={-1}
@@ -193,7 +206,7 @@ export function AppLayout() {
                 <Icon name="chevron" size={12} />
                 <span>{pageTitle(route)}</span>
               </div>
-              {route !== '/profile' && (
+              {
                 <div className="project-context-bar">
                   <label htmlFor="active-project">Объект</label>
                   {projectLoading ? (
@@ -203,7 +216,10 @@ export function AppLayout() {
                       <select
                         id="active-project"
                         value={selectedProjectId ?? ''}
-                        onChange={(event) => selectProject(event.target.value)}
+                        onChange={(event) => {
+                          selectProject(event.target.value)
+                          if (route.startsWith('/tasks/')) navigate('/tasks')
+                        }}
                       >
                         {projects.map((project) => (
                           <option key={project.id} value={project.id}>
@@ -213,7 +229,9 @@ export function AppLayout() {
                       </select>
                       {selectedProject && (
                         <span className="project-role">
-                          {roleLabels[selectedProject.role] ?? 'Участник проекта'}
+                          {selectedProject.role
+                            ? roleLabels[selectedProject.role]
+                            : 'Администратор'}
                         </span>
                       )}
                     </>
@@ -226,7 +244,7 @@ export function AppLayout() {
                     </button>
                   )}
                 </div>
-              )}
+              }
               <div className="page-heading">
                 <div>
                   <h1>{pageTitle(route)}</h1>

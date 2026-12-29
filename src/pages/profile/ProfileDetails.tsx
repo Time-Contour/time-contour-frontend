@@ -1,4 +1,6 @@
 import { profileName, profileInitials } from '../../api/profile-display'
+import { useAppLayout } from '../../layouts/useAppLayout'
+import { roleLabels } from '../../api/construction'
 import { Icon } from '../../components/ui/Icon'
 import { Button } from '../../components/ui/Button'
 import type { AccountAction } from '../../auth/session'
@@ -10,6 +12,7 @@ type ActionProps = {
   action: (name: AccountAction) => Promise<void>
 }
 export function ProfileDetails({ user, pending, action }: ActionProps) {
+  const { selectedProject: p } = useAppLayout()
   const name = profileName(user)
   return (
     <section className="panel profile-panel">
@@ -20,7 +23,12 @@ export function ProfileDetails({ user, pending, action }: ActionProps) {
           <p>{user?.email || 'Почта не указана'}</p>
           <span className="employee-badge">
             <Icon name="works" size={17} />
-            Сотрудник
+            {p?.role
+              ? roleLabels[p.role]
+              : user?.roleNames?.includes('ADMIN')
+                ? 'Администратор'
+                : 'Пользователь'}{' '}
+            {p?.departmentName && ' · ' + p.departmentName}
           </span>
         </div>
       </header>

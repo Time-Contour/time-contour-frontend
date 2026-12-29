@@ -7,11 +7,12 @@ import { Logo } from '../components/brand/Logo'
 import { Icon } from '../components/ui/Icon'
 
 type SidebarProps = {
+  worker: boolean
   user: UserProfile | null
   loading: boolean
   notify: (message: string) => void
 }
-export function Sidebar({ user, loading, notify }: SidebarProps) {
+export function Sidebar({ user, loading, notify, worker }: SidebarProps) {
   return (
     <>
       <Link className="sidebar-brand" to="/home">
@@ -32,7 +33,13 @@ export function Sidebar({ user, loading, notify }: SidebarProps) {
             className={({ isActive }) => `nav-item ${isActive ? 'is-active' : ''}`}
           >
             <Icon name={item.icon} size={22} />
-            <span>{item.label}</span>
+            <span>
+              {item.path === '/tasks' && worker
+                ? 'Мои задачи'
+                : item.path === '/home'
+                  ? 'Проекты'
+                  : item.label}
+            </span>
           </NavLink>
         ))}
         <NavLink
