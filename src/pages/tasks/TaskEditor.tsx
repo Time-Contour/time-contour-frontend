@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { query, type Task, type Feed, type Tree } from '../../api/workspace'
 import { useProjectPath, useResource, useDebounce, useMutation } from '../../hooks/useWorkspace'
 import { Dialog, Load, Submit, Pager } from '../../components/projects/Workspace'
+import { TaskCode } from '../../components/projects/TaskList'
 import { Button } from '../../components/ui/Button'
 
 export function RelatedSearch({
@@ -37,7 +38,7 @@ export function RelatedSearch({
       <div className="tc-results">
         {options?.map((t) => (
           <button type="button" key={t.id} onClick={() => choose(t)}>
-            {t.code} · {t.title}
+            <TaskCode code={t.code} /> · {t.title}
           </button>
         ))}
       </div>
@@ -207,7 +208,7 @@ export function TaskEditor({
                 key={t.id}
                 onClick={() => select(related.filter((r) => r.id !== t.id))}
               >
-                {t.code} · Убрать
+                <TaskCode code={t.code} /> · Убрать
               </Button>
             ))}
           </>

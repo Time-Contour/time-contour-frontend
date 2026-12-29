@@ -72,7 +72,7 @@ export function useMutation() {
       const response = await apiRequest<T>(path, { method, body })
       if (!mounted.current) return
       success(response)
-      notify(label)
+      notify(label, 'success')
     } catch (e) {
       if (!mounted.current) return
       setError(message(e))

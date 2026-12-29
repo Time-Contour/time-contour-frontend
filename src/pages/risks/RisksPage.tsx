@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { BackLink, RelatedTask, TaskCode } from '../../components/projects/TaskList'
+import { useSearchParams } from 'react-router-dom'
 import { useAppLayout } from '../../layouts/useAppLayout'
 import { roleLabels } from '../../api/construction'
 import { date, query, levels, states, riskStatuses, type RiskFeed } from '../../api/workspace'
@@ -7,13 +8,13 @@ import { useProjectPath, useResource, useMutation } from '../../hooks/useWorkspa
 import { Workspace, Load, Pager } from '../../components/projects/Workspace'
 import { Button } from '../../components/ui/Button'
 
-export function Risks({ task }: { task?: string }) {
+export function Risks({ task, focus }: { task?: string; focus?: string }) {
   const path = useProjectPath()
   const { selectedProject: p } = useAppLayout()
   const [page, move] = useState(0)
   const [severity, level] = useState('')
   const [status, filter] = useState('')
-  const [current, version] = useState('')
+  const [current, version] = useState(task && focus ? 'true' : '')
   const result = useResource<RiskFeed>(
     p?.role
       ? path +
@@ -24,6 +25,9 @@ export function Risks({ task }: { task?: string }) {
   )
   const action = useMutation()
   const data = result.data
+  const selected = data?.items.find((r) => r.id === focus)
+  const ordered =
+    selected && data ? [selected, ...data.items.filter((r) => r !== selected)] : data?.items
   const [now, refreshTime] = useState(Date.now)
   const reload = result.reload
   useEffect(() => {
@@ -42,7 +46,7 @@ export function Risks({ task }: { task?: string }) {
     <div className="tc-stack">
       <div className="tc-row">
         <div>
-          {task && <h2>История AI-рисков</h2>}
+          {task && <h2>{focus ? 'Риски задачи' : 'История AI-рисков'}</h2>}
           {data && (
             <small>
               {data.provider === 'LOCAL_MOCK' ? 'LOCAL_MOCK · ' : ''}
@@ -139,14 +143,17 @@ export function Risks({ task }: { task?: string }) {
               : 'В сохранённых результатах рисков нет'}
         </p>
       )}
-      {data?.items.map((r) => (
-        <article key={r.id} className="panel tc-card">
+      {ordered?.map((r) => (
+        <article key={r.id} className="panel tc-card" data-selected={r.id === focus}>
           <div className="tc-row">
             <span className={'tc-level ' + r.severity}>{levels[r.severity]} критичность</span>
-            <small>
-              {r.current ? riskStatuses[r.status] : 'Архив · ' + riskStatuses[r.status]} ·{' '}
-              {date(r.lastDetectedAt, p.timezone)}
-            </small>
+            <div className="tc-row">
+              <span className="tc-status" data-status={r.current ? r.status : 'ARCHIVE'}>
+                {!r.current && 'Архив · '}
+                {riskStatuses[r.status]}
+              </span>
+              <small>{date(r.lastDetectedAt, p.timezone)}</small>
+            </div>
           </div>
           <h2>{r.title}</h2>
           <p>{r.description}</p>
@@ -176,21 +183,27 @@ export function Risks({ task }: { task?: string }) {
             {[...new Set([...r.relatedTasks.causeTaskIds, ...r.relatedTasks.affectedTaskIds])].map(
               (id) => {
                 const link = links.get(id)
-                const text =
-                  (r.relatedTasks.causeTaskIds.includes(id) ? 'Возможный источник' : 'Под риском') +
-                  ' · ' +
-                  (link ? link.code + ' ' + link.title : 'Нет доступа')
+                const caption = r.relatedTasks.causeTaskIds.includes(id)
+                  ? 'Возможный источник'
+                  : 'Под риском'
                 return link?.readable ? (
-                  <Link key={id} to={'/tasks/' + id}>
-                    {text} →
-                  </Link>
+                  <RelatedTask key={id} task={link} caption={caption} />
                 ) : (
-                  <p key={id}>{text}</p>
+                  <p key={id}>
+                    {caption} ·{' '}
+                    {link ? (
+                      <>
+                        <TaskCode code={link.code} /> {link.title}
+                      </>
+                    ) : (
+                      'Нет доступа'
+                    )}
+                  </p>
                 )
               },
             )}
           </details>
-          {data.manage && r.current && (
+          {data?.manage && r.current && (
             <label>
               Статус риска
               <select
@@ -221,9 +234,15 @@ export function Risks({ task }: { task?: string }) {
   )
 }
 export function RisksPage() {
+  const [params] = useSearchParams()
+  const task = params.get('task') || undefined
+  const focus = params.get('risk') || undefined
   return (
     <Workspace>
-      <Risks />
+      <div className="tc-stack">
+        {task && <BackLink to={'/tasks/' + encodeURIComponent(task)} label="К задаче" />}
+        <Risks key={task} task={task ? encodeURIComponent(task) : undefined} focus={focus} />
+      </div>
     </Workspace>
   )
 }

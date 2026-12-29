@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { TaskList } from '../../components/projects/TaskList'
+import { useNavigate } from 'react-router-dom'
 import { useAppLayout } from '../../layouts/useAppLayout'
-import { query, statuses, date, type Feed, type Tree } from '../../api/workspace'
+import { query, statuses, type Feed, type Tree } from '../../api/workspace'
 import { useProjectPath, useResource, useDebounce } from '../../hooks/useWorkspace'
 import { Workspace, Load, Pager } from '../../components/projects/Workspace'
 import { Button } from '../../components/ui/Button'
@@ -24,7 +25,6 @@ function List() {
   const structure = useResource<Tree>(path + '/organization')
   const tree = structure.data
   const items = feed.data
-  const names = new Map(tree?.members.map((m) => [m.id, m.name]))
   return (
     <div className="tc-stack">
       <div className="tc-row">
@@ -56,7 +56,7 @@ function List() {
           <Button onClick={() => edit(true)}>Новая задача</Button>
         )}
       </div>
-      <div className="tc-grid">
+      <div className="tc-grid tc-filters">
         <select
           aria-label="Статус"
           value={status}
@@ -95,36 +95,11 @@ function List() {
           {!items.items.length ? (
             <p>Нет задач по выбранным условиям.</p>
           ) : (
-            <small>Задач · {items.total}</small>
+            <strong>
+              Задачи <span className="table-count">{items.total}</span>
+            </strong>
           )}
-          {items.items.map((t) => (
-            <Link className="tc-task" key={t.id} to={'/tasks/' + t.id}>
-              <div>
-                <small>
-                  {t.code} · {tree?.departments.find((d) => d.id === t.departmentId)?.name}
-                </small>
-                <strong>{t.title}</strong>
-                {t.description && <p>{t.description}</p>}
-              </div>
-              <div>
-                <span className={t.status === 'BLOCKED' ? 'tc-warning' : ''}>
-                  {statuses[t.status]}
-                </span>
-                <small>{names.get(t.assigneeMemberId ?? '') ?? 'Не назначен'}</small>
-              </div>
-              <div>
-                До {date(t.plannedEnd)}
-                {t.plannedVolume !== null && (
-                  <>
-                    <small>
-                      {t.completedVolume} из {t.plannedVolume} {t.unit}
-                    </small>
-                    <progress max="100" value={t.progress} aria-label="Выполнение" />
-                  </>
-                )}
-              </div>
-            </Link>
-          ))}
+          {!!items.items.length && <TaskList items={items.items} tree={tree} />}
           <Pager page={page} move={move} more={items.total > 20 * (page + 1)} />
         </section>
       )}

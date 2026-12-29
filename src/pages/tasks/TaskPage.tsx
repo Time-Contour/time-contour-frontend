@@ -1,9 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   date,
   states,
   statuses,
+  levels,
+  riskStatuses,
+  type Risk,
   type Task,
   type Note,
   type Detail,
@@ -12,6 +15,8 @@ import {
 import { useProjectPath, useResource, useMutation } from '../../hooks/useWorkspace'
 import { Workspace, Load, Submit, Pager } from '../../components/projects/Workspace'
 import { Button } from '../../components/ui/Button'
+import { ArrowRight, ShieldAlert, Sparkles } from 'lucide-react'
+import { TaskStatus, TaskCode, RelatedTask, BackLink } from '../../components/projects/TaskList'
 import { Risks } from '../risks/RisksPage'
 import { TaskEditor, RelatedSearch } from './TaskEditor'
 import { useAppLayout } from '../../layouts/useAppLayout'
@@ -51,12 +56,7 @@ function Comments({ task, tree, refresh }: { task: Task; tree: Tree; refresh: ()
         >
           <label>
             Сообщение
-            <textarea
-              required
-              name="text"
-              maxLength={3000}
-              placeholder="Что сделано за смену? Что мешает дальнейшему выполнению?"
-            />
+            <textarea required name="text" maxLength={3000} placeholder="Что сделано за смену?" />
           </label>
           {task.actions.includes('progress') && (
             <>
@@ -130,6 +130,63 @@ function Comments({ task, tree, refresh }: { task: Task; tree: Tree; refresh: ()
     </section>
   )
 }
+function TaskRisk({ task }: { task: Task }) {
+  const { selectedProject: p } = useAppLayout()
+  const path = useProjectPath()
+  const preview = useResource<Pick<Risk, 'id' | 'title' | 'severity' | 'status'>[]>(
+    p?.role ? path + '/tasks/' + task.id + '/risks/preview' : null,
+  )
+  const { reload } = preview
+  useEffect(() => {
+    if (!p?.role) return
+    const refresh = () => {
+      if (!document.hidden) reload()
+    }
+    const timer = setInterval(refresh, 300000)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [p?.role, reload])
+  const risk = preview.data?.[0]
+  return (
+    <section className="panel tc-card tc-forecast">
+      <div className="tc-row">
+        <h2>
+          {risk ? <ShieldAlert size={20} aria-hidden /> : <Sparkles size={20} aria-hidden />}AI-риск
+        </h2>
+        {risk && (
+          <span className={'tc-level ' + risk.severity}>
+            {levels[risk.severity]} критичность · {riskStatuses[risk.status]}
+          </span>
+        )}
+      </div>
+      {!p?.role ? (
+        <small>Прогноз доступен участникам проекта.</small>
+      ) : preview.error || !preview.data ? (
+        <Load state={preview} />
+      ) : risk ? (
+        <div className="tc-row">
+          <strong>{risk.title}</strong>
+          <Link className="tc-action" to={'/risks?task=' + task.id + '&risk=' + risk.id}>
+            Перейти к риску <ArrowRight size={16} aria-hidden />
+          </Link>
+        </div>
+      ) : (
+        <small>
+          {task.aiStatus === 'ANALYZED'
+            ? 'AI не выявил рисков'
+            : 'Прогноза пока нет · ' + states[task.aiStatus]}
+        </small>
+      )}
+      {p?.role && task.aiAnalyzedAt && (
+        <small>Проверено {date(task.aiAnalyzedAt, p.timezone)}</small>
+      )}
+    </section>
+  )
+}
+
 function Card() {
   const path = useProjectPath()
   const { taskId } = useParams()
@@ -157,17 +214,17 @@ function Card() {
   const reload = detail.reload
   return (
     <div className="tc-stack">
-      <Link to="/tasks">← К задачам</Link>
+      <BackLink to="/tasks" label="К задачам" />
       <Load state={detail} />
       <section className="panel tc-card">
         <div className="tc-row">
           <small>
-            {t.code} · {dept?.name}
+            <TaskCode code={t.code} /> · {dept?.name}
           </small>
-          <strong>{statuses[t.status]}</strong>
+          <TaskStatus status={t.status} />
         </div>
         <h2>{t.title}</h2>
-        <p>{t.description}</p>
+        {t.description && <p>{t.description}</p>}
         {t.blockedReason && <p className="tc-warning">{t.blockedReason}</p>}
         {t.reviewComment && <p>Замечание при приёмке · {t.reviewComment}</p>}
         <div className="tc-grid">
@@ -193,12 +250,9 @@ function Card() {
             </div>
           )}
         </div>
-        <small>
-          {states[t.aiStatus]} {t.aiAnalyzedAt && ' · ' + date(t.aiAnalyzedAt, p?.timezone)}
-        </small>
         {can('assign') && (
           <form
-            className="tc-row"
+            className="tc-row tc-assign"
             key={'assign' + t.version}
             onSubmit={(e) => {
               e.preventDefault()
@@ -364,9 +418,7 @@ function Card() {
           <h2>Связанные задачи</h2>
           {data.related.map((r) => (
             <div key={r.id} className="tc-row">
-              <Link to={'/tasks/' + r.id}>
-                {r.code} · {r.title}
-              </Link>
+              <RelatedTask task={r} />
               {can('edit') && (
                 <Button
                   secondary
@@ -396,7 +448,8 @@ function Card() {
           )}
         </section>
       )}
-      <Comments task={t} tree={tree} refresh={reload} />
+      <TaskRisk task={t} key={t.id + ':' + t.version} />
+      <Comments key={t.id} task={t} tree={tree} refresh={reload} />
       {p?.role && (
         <details className="panel tc-card" onToggle={(e) => show(e.currentTarget.open)}>
           <summary>История AI-рисков</summary>

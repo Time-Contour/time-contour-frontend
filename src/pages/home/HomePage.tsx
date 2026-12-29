@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAppLayout } from '../../layouts/useAppLayout'
 import { projectsPath, useMutation, useResource, useProjectPath } from '../../hooks/useWorkspace'
-import { date, statuses, type Person, type Feed, type RiskFeed } from '../../api/workspace'
+import { TaskList } from '../../components/projects/TaskList'
+import { ArrowRight, ListChecks, Network, ShieldAlert } from 'lucide-react'
+import { date, type Person, type Feed, type RiskFeed } from '../../api/workspace'
 import { CandidatePicker } from '../projects/CandidatePicker'
 import { Button } from '../../components/ui/Button'
 import { Workspace, Load, Dialog, Submit } from '../../components/projects/Workspace'
@@ -40,12 +42,12 @@ function NewProject({ close }: { close: () => void }) {
           </label>
           <label>
             Часовой пояс
-            <input name="timezone" defaultValue="Europe/Moscow" required list="zones" />
-            <datalist id="zones">
+            <select name="timezone" defaultValue="Europe/Moscow" required>
+              <option value="UTC">UTC</option>
               {Intl.supportedValuesOf('timeZone').map((t) => (
                 <option key={t}>{t}</option>
               ))}
-            </datalist>
+            </select>
           </label>
           <label>
             Начало
@@ -85,38 +87,45 @@ function Overview() {
         <h2>{p.name}</h2>
         <span className="muted">{p.code}</span>
       </div>
-      <p>
-        {p.location} {p.description}
-      </p>
+      {p.location && <p>{p.location}</p>}
+      {p.description && (
+        <details className="tc-project-description">
+          <summary>Описание проекта</summary>
+          <p>{p.description}</p>
+        </details>
+      )}
       <small>
         {date(p.planStartDate)} — {date(p.planEndDate)} · {p.timezone}
       </small>
-      <div className="tc-grid">
-        <Link to="/tasks">
-          {p.role === 'WORKER' ? 'Мои задачи' : 'Задачи'} · {feed.data?.total ?? '…'} →
+      <nav className="tc-shortcuts" aria-label="Разделы проекта">
+        <Link className="tc-action" to="/tasks">
+          <ListChecks size={17} aria-hidden />
+          {p.role === 'WORKER' ? 'Мои задачи' : 'Задачи'} <span>{feed.data?.total ?? '…'}</span>
         </Link>
-        {p.role && <Link to="/risks">AI-риски · {risks.data?.total ?? '…'} →</Link>}
-        <Link to="/organization">Структура проекта →</Link>
-      </div>
+        {p.role && (
+          <Link className="tc-action" to="/risks">
+            <ShieldAlert size={17} aria-hidden />
+            AI-риски <span>{risks.data?.total ?? '…'}</span>
+          </Link>
+        )}
+        <Link className="tc-action" to="/organization">
+          <Network size={17} aria-hidden />
+          Структура проекта
+        </Link>
+      </nav>
       <Load state={feed} />
       <Load state={risks} />
       {feed.data && feed.data.items.length > 0 && (
         <div>
           <h2>{p.role === 'WORKER' ? 'Мои задачи' : 'Ближайшие задачи'}</h2>
-          {feed.data.items.slice(0, 5).map((t) => (
-            <Link className="tc-task" key={t.id} to={'/tasks/' + t.id}>
-              <strong>
-                {t.code} · {t.title}
-              </strong>
-              <span>{statuses[t.status]}</span>
-              <span>{date(t.plannedEnd)}</span>
-            </Link>
-          ))}
+          <TaskList compact items={feed.data.items.slice(0, 5)} />
         </div>
       )}
       {risks.data?.items.slice(0, 3).map((r) => (
-        <Link className="tc-warning" to="/risks" key={r.id}>
+        <Link className="tc-related" to={'/risks?risk=' + r.id} key={r.id}>
+          <ShieldAlert className="tc-warning" size={18} aria-hidden />
           {r.title}
+          <ArrowRight size={17} aria-hidden />
         </Link>
       ))}
     </section>

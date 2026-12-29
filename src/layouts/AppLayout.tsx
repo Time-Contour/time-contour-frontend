@@ -12,7 +12,7 @@ import { Icon } from '../components/ui/Icon'
 import { ThemeToggle } from '../components/ui/ThemeToggle'
 import { AmbientBackground } from '../components/background/AmbientBackground'
 import { NavigationSearch } from './NavigationSearch'
-import { Toast } from '../components/ui/Toast'
+import { Toast, type Notice } from '../components/ui/Toast'
 import { NotificationCenter } from '../notifications/NotificationCenter'
 
 export function AppLayout() {
@@ -25,9 +25,10 @@ export function AppLayout() {
     error: profileError,
     reload: reloadProfile,
   } = useUserProfile()
-  const [toast, setToast] = useState('')
-  const notify = useCallback((message: string) => setToast(message), [])
-  const closeToast = useCallback(() => setToast(''), [])
+  const [toast, setToast] = useState<Notice>()
+  const notify = useCallback((message: string, tone: Notice['tone'] = 'error') => {
+    setToast((previous) => ({ id: (previous?.id ?? 0) + 1, message, tone }))
+  }, [])
   const [projects, setProjects] = useState<ProjectView[]>([])
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null)
   const [projectLoading, setProjectLoading] = useState(true)
@@ -219,6 +220,7 @@ export function AppLayout() {
                         onChange={(event) => {
                           selectProject(event.target.value)
                           if (route.startsWith('/tasks/')) navigate('/tasks')
+                          if (route === '/risks') navigate('/risks', { replace: true })
                         }}
                       >
                         {projects.map((project) => (
@@ -283,7 +285,7 @@ export function AppLayout() {
           {!assistant && <SiteFooter />}
         </main>
       </div>
-      <Toast message={toast} onClose={closeToast} />
+      {toast && <Toast key={toast.id} notice={toast} />}
     </div>
   )
 }

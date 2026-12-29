@@ -56,7 +56,7 @@ async function check(browser, width) {
   const p = await browser.newPage({
     viewport: { width, height: 820 },
     hasTouch: width < 1024,
-    reducedMotion: 'reduce',
+    reducedMotion: width === 1440 ? 'no-preference' : 'reduce',
   })
   p.setDefaultTimeout(5000)
   const errors = []
@@ -74,7 +74,8 @@ async function check(browser, width) {
     },
     { token, width },
   )
-  let worker = false,
+  let forecast = true,
+    worker = false,
     attempts = 0,
     comment = ''
   await p.route('**/*', async (r) => {
@@ -126,8 +127,47 @@ async function check(browser, width) {
           },
         ],
         supervisors: ['m2'],
-        tasks: { items: [task], total: 1, creatable: worker ? [] : ['d'] },
-        w: { task, assignees: [], related: [] },
+        tasks: {
+          items: [
+            task,
+            {
+              ...task,
+              id: 's',
+              code: 'D-80705c0c-1731-4ed5-8c16-ca73d309f4e3',
+              status: 'BLOCKED',
+              title: 'Подтвердить готовность основания',
+              plannedVolume: null,
+              assigneeMemberId: 'm2',
+            },
+            {
+              ...task,
+              id: 'o',
+              code: 'W-003',
+              status: 'IN_PROGRESS',
+              title: 'Подготовить помещение',
+              assigneeMemberId: null,
+              progress: 60,
+              completedVolume: 120,
+            },
+            {
+              ...task,
+              id: 'p',
+              code: 'W-004',
+              status: 'ACCEPTED',
+              title: 'Проверить поставку',
+              assigneeMemberId: 'm1',
+              plannedVolume: null,
+            },
+          ],
+          total: 4,
+          creatable: worker ? [] : ['d'],
+        },
+        preview: forecast ? [risk] : [],
+        w: {
+          task: worker ? task : { ...task, actions: ['assign'] },
+          assignees: ['m1', 'm2', 'm3'],
+          related: worker ? [] : [{ ...task, id: 's', title: 'Поставка', code: 'S-001' }],
+        },
         risks: {
           items: [risk],
           total: 1,
@@ -157,6 +197,8 @@ async function check(browser, width) {
           })
           if (++attempts === 1)
             return r.fulfill({ status: 409, json: { detail: 'Повторное назначение' } })
+        } else if (key === 'assignee') {
+          assert.equal(req.postDataJSON().assigneeMemberId, 'm2')
         } else if (key === 'comments') comment = req.postDataJSON().text
         else errors.push(a)
         return r.fulfill({ status: 201, json: 'new-id' })
@@ -193,7 +235,42 @@ async function check(browser, width) {
   await d.getByText(/Повторное назначение/).waitFor()
   await d.getByRole('button', { name: 'Добавить', exact: true }).click()
   await d.waitFor({ state: 'hidden' })
+  await p.goto(origin + '/home')
+  await p.getByRole('columnheader', { name: 'Статус' }).waitFor({ state: 'attached' })
+  await size('home')
   await p.goto(origin + '/tasks')
+  const go = p.getByRole('link', { name: /Перейти к задаче/ }).first()
+  await go.waitFor()
+  assert.equal(await p.locator('.tc-list tbody tr a').count(), 4)
+  assert.equal(await p.locator('.tc-list tbody tr').first().getAttribute('href'), null)
+  if (width === 360) {
+    await p.evaluate(() => (document.documentElement.style.fontSize = '125%'))
+    await size('listScaled')
+    await p.evaluate(() => (document.documentElement.style.fontSize = ''))
+  }
+  await size('list')
+  const filter = p.getByLabel('Статус', { exact: true })
+  await filter.click()
+  await size('select')
+  await p.keyboard.press('Escape')
+  await go.click()
+  const assignee = p.locator('select[name=member]')
+  await assignee.waitFor()
+  await size('assign')
+  await assignee.click()
+  await size('options')
+  await p.keyboard.press('Escape')
+  await assignee.selectOption('m2')
+  await p.getByRole('button', { name: 'Назначить', exact: true }).click()
+  await p.getByText('Исполнитель обновлён').waitFor()
+  await p.getByRole('link', { name: 'Перейти к риску' }).click()
+  await p.locator('article[data-selected=true]').waitFor()
+  assert.match(p.url(), /risks\?task=w&risk=r/)
+  forecast = false
+  await p.getByRole('link', { name: 'К задаче', exact: true }).click()
+  await p.getByText('AI не выявил рисков').waitFor()
+  await p.getByRole('link', { name: 'К задачам', exact: true }).click()
+  forecast = true
   await p.getByRole('button', { name: 'Новая задача' }).click()
   await p.keyboard.press('Escape')
   await d.waitFor({ state: 'hidden' })
@@ -214,6 +291,9 @@ async function check(browser, width) {
   assert.equal(await p.getByText(/Назначить исполнителя|Указать объём|Принять работу/).count(), 0)
   await p.getByRole('button', { name: 'Отправить' }).click()
   await p.getByText('Комментарий добавлен').waitFor()
+  await size('toast')
+  await p.getByRole('button', { name: 'Закрыть уведомление' }).click()
+  await p.locator('.toast').waitFor({ state: 'hidden' })
   assert.equal(comment, 'Материал получен')
   assert.deepEqual(errors, [])
   console.log('Passed', width)
@@ -222,7 +302,7 @@ async function check(browser, width) {
 ;(async () => {
   const browser = await chromium.launch({ channel: 'chrome', headless: true })
   try {
-    for (const width of [360, 390, 768, 1024, 1440]) await check(browser, width)
+    for (const width of [360, 390, 768, 1024, 1440, 320]) await check(browser, width)
   } finally {
     await browser.close()
   }

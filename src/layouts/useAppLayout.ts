@@ -7,7 +7,7 @@ export type AppLayoutContext = {
   profileLoading: boolean
   profileError: string
   reloadProfile: () => void
-  notify: (message: string) => void
+  notify: (message: string, tone?: 'success' | 'error') => void
   projects: ProjectView[]
   selectedProjectId: string | null
   selectedProject: ProjectView | null
