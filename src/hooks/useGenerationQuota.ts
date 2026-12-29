@@ -1,8 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../api/client'
 import { useAppLayout } from '../layouts/useAppLayout'
+import type { ChatLimits } from '../api/assistant'
 
-type Usage = { limit: number; remaining: number; resetsAt: string; riskUsesModel: boolean }
+type Usage = ChatLimits & {
+  limit: number
+  remaining: number
+  resetsAt: string
+  riskUsesModel: boolean
+}
+
+const MIN_QUOTA_REFRESH_MS = 30_000
+const RESET_CLOCK_MARGIN_MS = 500
 
 export function useGenerationQuota() {
   const [usage, setUsage] = useState<Usage | null>(null)
@@ -35,7 +44,10 @@ export function useGenerationQuota() {
 
   useEffect(() => {
     if (!usage) return
-    const delay = Math.max(30_000, Date.parse(usage.resetsAt) - Date.now() + 500)
+    const delay = Math.max(
+      MIN_QUOTA_REFRESH_MS,
+      Date.parse(usage.resetsAt) - Date.now() + RESET_CLOCK_MARGIN_MS,
+    )
     const timer = window.setTimeout(refresh, delay)
     return () => window.clearTimeout(timer)
   }, [usage, refresh])

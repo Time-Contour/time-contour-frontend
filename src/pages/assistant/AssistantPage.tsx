@@ -11,6 +11,8 @@ import { Icon } from '../../components/ui/Icon'
 import { useAppLayout } from '../../layouts/useAppLayout'
 import { useGenerationQuota } from '../../hooks/useGenerationQuota'
 
+const SCROLL_FOLLOW_THRESHOLD_PX = 48
+
 type Exchange = {
   question: string
   answer: string
@@ -61,7 +63,7 @@ export function AssistantPage() {
     setPrompt('')
     try {
       await streamAssistantReply(
-        chatContext(history, question),
+        chatContext(history, question, usage ?? undefined),
         (token) => {
           if (active.signal.aborted) return
           answer += token
@@ -119,7 +121,8 @@ export function AssistantPage() {
         aria-busy={busy}
         onScroll={(event) => {
           const panel = event.currentTarget
-          follow.current = panel.scrollHeight - panel.clientHeight - panel.scrollTop < 48
+          follow.current =
+            panel.scrollHeight - panel.clientHeight - panel.scrollTop < SCROLL_FOLLOW_THRESHOLD_PX
         }}
       >
         {!exchanges.length ? (
@@ -171,7 +174,7 @@ export function AssistantPage() {
           onChange={(event) => setPrompt(event.target.value)}
           placeholder={exhausted ? 'Лимит исчерпан' : 'Напишите вопрос…'}
           rows={1}
-          maxLength={questionLimit}
+          maxLength={usage?.maxMessageCharacters ?? questionLimit}
           readOnly={busy || exhausted}
           onKeyDown={(event) => {
             if (

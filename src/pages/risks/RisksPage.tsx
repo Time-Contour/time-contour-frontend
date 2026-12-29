@@ -9,6 +9,9 @@ import { useProjectPath, useMutation } from '../../hooks/useWorkspace'
 import { Workspace, Load, LoadMore } from '../../components/projects/Workspace'
 import { Button } from '../../components/ui/Button'
 
+const RISK_REFRESH_INTERVAL_MS = 300000
+const RISK_STALE_AFTER_MS = 86400000
+
 function mergeRisks(previous: RiskFeed, next: RiskFeed): RiskFeed {
   return {
     ...next,
@@ -25,10 +28,7 @@ export function Risks({ task, focus }: { task?: string; focus?: string }) {
   const [current, version] = useState(task && focus ? 'true' : '')
   const result = usePagedResource<RiskFeed>(
     p?.role
-      ? path +
-          (task ? '/tasks/' + task : '') +
-          '/risks' +
-          query({ status, severity, current })
+      ? path + (task ? '/tasks/' + task : '') + '/risks' + query({ status, severity, current })
       : null,
     mergeRisks,
   )
@@ -45,7 +45,7 @@ export function Risks({ task, focus }: { task?: string; focus?: string }) {
         refreshTime(Date.now())
         reload()
       }
-    }, 300000)
+    }, RISK_REFRESH_INTERVAL_MS)
     return () => clearInterval(timer)
   }, [reload])
   const time = data?.analysis.analyzedAt
@@ -91,7 +91,7 @@ export function Risks({ task, focus }: { task?: string; focus?: string }) {
           })}
         </div>
       )}
-      {time && now - Date.parse(time) > 86400000 && (
+      {time && now - Date.parse(time) > RISK_STALE_AFTER_MS && (
         <small className="tc-warning">
           Последняя проверка была более суток назад. Данные могут устареть.
         </small>
@@ -102,7 +102,6 @@ export function Risks({ task, focus }: { task?: string; focus?: string }) {
           value={severity}
           onChange={(e) => {
             level(e.target.value)
-
           }}
         >
           <option value="">Любая критичность</option>
@@ -117,7 +116,6 @@ export function Risks({ task, focus }: { task?: string; focus?: string }) {
           value={status}
           onChange={(e) => {
             filter(e.target.value)
-
           }}
         >
           <option value="">Все статусы</option>
@@ -133,7 +131,6 @@ export function Risks({ task, focus }: { task?: string; focus?: string }) {
             value={current}
             onChange={(e) => {
               version(e.target.value)
-
             }}
           >
             <option value="">Все версии</option>

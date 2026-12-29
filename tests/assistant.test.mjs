@@ -64,10 +64,20 @@ test('only completed nonempty exchanges fit the server limits', async () => {
     { role: 'user', content: 'long' },
     { role: 'assistant', content: 'я'.repeat(3999) + '🚀' },
   )
-  const long = chatContext(turns, 'b'.repeat(4000))
+  const long = chatContext(turns, 'b'.repeat(4000), {
+    contextMaxCharacters: 16000,
+    maxMessageCharacters: 4000,
+    maxMessages: 20,
+  })
   assert.equal(long.at(-2).content.length, 3999)
   assert(long.every((t) => t.content.trim() && t.content.length <= 4000))
   assert(long.reduce((n, t) => n + t.content.length, 0) <= 16000)
+  const small = chatContext(turns, 'Вопрос', {
+    contextMaxCharacters: 4000,
+    maxMessageCharacters: 4000,
+    maxMessages: 20,
+  })
+  assert.equal(small.length, 1)
 })
 
 test('SSE keeps standalone spaces, indentation, newlines and Cyrillic', async () => {

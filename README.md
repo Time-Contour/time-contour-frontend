@@ -13,6 +13,8 @@ npm run dev
 Приложение: http://localhost:5173. `VITE_API_URL` задаёт адрес API; пример в `.env.example`.
 Внешних URL авторизации и зависимостей от провайдера идентификации нет.
 
+`VITE_HTTP_TIMEOUT_MS` задаёт таймаут обычных HTTP-запросов (по умолчанию 25000 мс), а лимиты диалога AI-ассистента передаются сервером через /api/v1/assistant/usage. SSE использует серверный таймаут генерации.
+
 ## Авторизация
 
 POST `/api/v1/auth/login` принимает email/password; POST `/api/v1/auth/register` —

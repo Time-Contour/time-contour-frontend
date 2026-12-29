@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Icon } from './Icon'
 
+const SUCCESS_TOAST_MS = 4200
+const ERROR_TOAST_MS = 7000
+
 export type Notice = { id: number; message: string; tone: 'success' | 'error' }
 
 export function Toast({ notice }: { notice: Notice }) {
@@ -10,7 +13,7 @@ export function Toast({ notice }: { notice: Notice }) {
   const success = notice.tone === 'success'
   useEffect(() => {
     if (closed || hover || focused) return
-    const timer = window.setTimeout(() => close(true), success ? 4200 : 7000)
+    const timer = window.setTimeout(() => close(true), success ? SUCCESS_TOAST_MS : ERROR_TOAST_MS)
     return () => window.clearTimeout(timer)
   }, [closed, hover, focused, success])
   return (

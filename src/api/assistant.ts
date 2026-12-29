@@ -6,12 +6,31 @@ export type AssistantTurn = {
   content: string
 }
 
-export const questionLimit = 4000
+// These fallback limits describe the fixed request format, not the model context.
+export const questionLimit = 4_000
+const MAX_REQUEST_MESSAGES = 20
 
-export function chatContext(history: AssistantTurn[], question: string) {
+export type ChatLimits = {
+  contextMaxCharacters: number
+  maxMessageCharacters: number
+  maxMessages: number
+}
+
+// When quota data is unavailable, the server remains the authority for context trimming.
+const REQUEST_FORMAT_LIMITS: ChatLimits = {
+  contextMaxCharacters: questionLimit * MAX_REQUEST_MESSAGES,
+  maxMessageCharacters: questionLimit,
+  maxMessages: MAX_REQUEST_MESSAGES,
+}
+
+export function chatContext(
+  history: AssistantTurn[],
+  question: string,
+  limits: ChatLimits = REQUEST_FORMAT_LIMITS,
+) {
   const turns: AssistantTurn[] = [{ role: 'user', content: question }]
-  let remaining = 16000 - question.length
-  for (let i = history.length - 1; i > 0 && turns.length + 2 <= 20; i -= 2) {
+  let remaining = limits.contextMaxCharacters - question.length
+  for (let i = history.length - 1; i > 0 && turns.length + 2 <= limits.maxMessages; i -= 2) {
     const user = history[i - 1]
     const reply = history[i]
     if (
@@ -23,7 +42,7 @@ export function chatContext(history: AssistantTurn[], question: string) {
       continue
     // Keep the full reply on screen. Only the context sent back to the model is bounded.
     const content = reply.content
-      .slice(0, questionLimit)
+      .slice(0, limits.maxMessageCharacters)
       .replace(/[\uD800-\uDBFF]$/, '')
       .trim()
     remaining -= user.content.length + content.length
@@ -38,7 +57,7 @@ export function generationError(cause: unknown) {
     if (cause.status === 429)
       return 'Лимит исчерпан. Новые генерации будут доступны в 00:00 по Москве.'
     if (cause.status === 400 || cause.status === 413)
-      return 'Проверьте текст вопроса. Максимум 4000 символов.'
+      return 'Проверьте текст вопроса. Максимум ' + questionLimit + ' символов.'
     if (cause.status === 401) return 'Сессия истекла. Войдите снова.'
   }
   return 'Не удалось получить ответ. Попробуйте ещё раз.'

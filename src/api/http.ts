@@ -1,3 +1,12 @@
+const DEFAULT_HTTP_REQUEST_TIMEOUT_MS = 25_000
+const HTTP_REQUEST_TIMEOUT_MS = Number(
+  import.meta.env.VITE_HTTP_TIMEOUT_MS ?? DEFAULT_HTTP_REQUEST_TIMEOUT_MS,
+)
+
+if (!Number.isSafeInteger(HTTP_REQUEST_TIMEOUT_MS) || HTTP_REQUEST_TIMEOUT_MS <= 0) {
+  throw new Error('VITE_HTTP_TIMEOUT_MS must be a positive integer')
+}
+
 const configuredApiOrigin = import.meta.env.VITE_API_URL?.trim()
 
 // Local development may use a separate backend. Production defaults to the same
@@ -21,8 +30,8 @@ export async function request<T>(
   const response = await fetch(apiOrigin + path, {
     method: options.method || 'GET',
     signal: options.signal
-      ? AbortSignal.any([options.signal, AbortSignal.timeout(25000)])
-      : AbortSignal.timeout(25000),
+      ? AbortSignal.any([options.signal, AbortSignal.timeout(HTTP_REQUEST_TIMEOUT_MS)])
+      : AbortSignal.timeout(HTTP_REQUEST_TIMEOUT_MS),
     headers: {
       Accept: 'application/json',
       ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }),

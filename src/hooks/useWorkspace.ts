@@ -3,6 +3,8 @@ import { apiRequest } from '../api/client'
 import { HttpError } from '../api/http'
 import { useAppLayout } from '../layouts/useAppLayout'
 
+const SEARCH_DEBOUNCE_MS = 260
+
 export const projectsPath = '/api/v1/projects'
 export function useProjectPath() {
   const { selectedProject } = useAppLayout()
@@ -11,7 +13,7 @@ export function useProjectPath() {
 export function useDebounce(value: string) {
   const [stable, set] = useState(value)
   useEffect(() => {
-    const timer = setTimeout(() => set(value), 260)
+    const timer = setTimeout(() => set(value), SEARCH_DEBOUNCE_MS)
     return () => clearTimeout(timer)
   }, [value])
   return stable
