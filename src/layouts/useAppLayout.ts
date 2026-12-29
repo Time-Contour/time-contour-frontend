@@ -14,6 +14,7 @@ export type AppLayoutContext = {
   selectProject: (projectId: string) => void
   projectLoading: boolean
   projectError: string
+  projectTotal: number
   reloadProjects: () => Promise<void>
 }
 

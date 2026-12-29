@@ -1,27 +1,36 @@
+import { usePagedResource } from '../../hooks/usePagedResource'
 import { useEffect, useState } from 'react'
 import { BackLink, RelatedTask, TaskCode } from '../../components/projects/TaskList'
 import { useSearchParams } from 'react-router-dom'
 import { useAppLayout } from '../../layouts/useAppLayout'
 import { roleLabels } from '../../api/construction'
 import { date, query, levels, states, riskStatuses, type RiskFeed } from '../../api/workspace'
-import { useProjectPath, useResource, useMutation } from '../../hooks/useWorkspace'
-import { Workspace, Load, Pager } from '../../components/projects/Workspace'
+import { useProjectPath, useMutation } from '../../hooks/useWorkspace'
+import { Workspace, Load, LoadMore } from '../../components/projects/Workspace'
 import { Button } from '../../components/ui/Button'
+
+function mergeRisks(previous: RiskFeed, next: RiskFeed): RiskFeed {
+  return {
+    ...next,
+    items: [...new Map([...previous.items, ...next.items].map((item) => [item.id, item])).values()],
+    links: [...new Map([...previous.links, ...next.links].map((item) => [item.id, item])).values()],
+  }
+}
 
 export function Risks({ task, focus }: { task?: string; focus?: string }) {
   const path = useProjectPath()
   const { selectedProject: p } = useAppLayout()
-  const [page, move] = useState(0)
   const [severity, level] = useState('')
   const [status, filter] = useState('')
   const [current, version] = useState(task && focus ? 'true' : '')
-  const result = useResource<RiskFeed>(
+  const result = usePagedResource<RiskFeed>(
     p?.role
       ? path +
           (task ? '/tasks/' + task : '') +
           '/risks' +
-          query({ page, status, severity, current })
+          query({ status, severity, current })
       : null,
+    mergeRisks,
   )
   const action = useMutation()
   const data = result.data
@@ -93,7 +102,7 @@ export function Risks({ task, focus }: { task?: string; focus?: string }) {
           value={severity}
           onChange={(e) => {
             level(e.target.value)
-            move(0)
+
           }}
         >
           <option value="">Любая критичность</option>
@@ -108,7 +117,7 @@ export function Risks({ task, focus }: { task?: string; focus?: string }) {
           value={status}
           onChange={(e) => {
             filter(e.target.value)
-            move(0)
+
           }}
         >
           <option value="">Все статусы</option>
@@ -124,7 +133,7 @@ export function Risks({ task, focus }: { task?: string; focus?: string }) {
             value={current}
             onChange={(e) => {
               version(e.target.value)
-              move(0)
+
             }}
           >
             <option value="">Все версии</option>
@@ -136,7 +145,7 @@ export function Risks({ task, focus }: { task?: string; focus?: string }) {
       <Load state={result} />
       {data && !data.items.length && (
         <p className="panel tc-card">
-          {task || status || severity || page
+          {task || status || severity
             ? 'Нет подходящих записей'
             : !time
               ? 'Пока нет сохранённых результатов'
@@ -229,7 +238,7 @@ export function Risks({ task, focus }: { task?: string; focus?: string }) {
           )}
         </article>
       ))}
-      {data && <Pager page={page} move={move} more={data.total > (page + 1) * 20} />}
+      {data && <LoadMore {...result} />}
     </div>
   )
 }

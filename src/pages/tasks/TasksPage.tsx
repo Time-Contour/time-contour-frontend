@@ -1,10 +1,11 @@
+import { usePagedResource } from '../../hooks/usePagedResource'
 import { useState } from 'react'
 import { TaskList } from '../../components/projects/TaskList'
 import { useNavigate } from 'react-router-dom'
 import { useAppLayout } from '../../layouts/useAppLayout'
 import { query, statuses, type Feed, type Tree } from '../../api/workspace'
 import { useProjectPath, useResource, useDebounce } from '../../hooks/useWorkspace'
-import { Workspace, Load, Pager } from '../../components/projects/Workspace'
+import { Workspace, Load, LoadMore } from '../../components/projects/Workspace'
 import { Button } from '../../components/ui/Button'
 import { TaskEditor } from './TaskEditor'
 
@@ -16,11 +17,10 @@ function List() {
   const [status, filter] = useState('')
   const [departmentId, unit] = useState('')
   const [mine, only] = useState(p?.role === 'WORKER')
-  const [page, move] = useState(0)
   const [open, edit] = useState(false)
   const stable = useDebounce(q)
-  const feed = useResource<Feed>(
-    path + '/tasks' + query({ q: stable, status, departmentId, mine, page }),
+  const feed = usePagedResource<Feed>(
+    path + '/tasks' + query({ q: stable, status, departmentId, mine }),
   )
   const structure = useResource<Tree>(path + '/organization')
   const tree = structure.data
@@ -35,7 +35,7 @@ function List() {
           aria-label="Поиск задач"
           onChange={(e) => {
             set(e.target.value)
-            move(0)
+
           }}
         />
         {p?.role === 'WORKER' ? (
@@ -46,7 +46,7 @@ function List() {
             aria-pressed={mine}
             onClick={() => {
               only(!mine)
-              move(0)
+
             }}
           >
             {mine ? 'Показать все' : 'Мои задачи'}
@@ -62,7 +62,7 @@ function List() {
           value={status}
           onChange={(e) => {
             filter(e.target.value)
-            move(0)
+
           }}
         >
           <option value="">Все статусы</option>
@@ -77,7 +77,7 @@ function List() {
           value={departmentId}
           onChange={(e) => {
             unit(e.target.value)
-            move(0)
+
           }}
         >
           <option value="">Все отделы</option>
@@ -100,7 +100,7 @@ function List() {
             </strong>
           )}
           {!!items.items.length && <TaskList items={items.items} tree={tree} />}
-          <Pager page={page} move={move} more={items.total > 20 * (page + 1)} />
+          <LoadMore {...feed} />
         </section>
       )}
       {open && tree && items && (

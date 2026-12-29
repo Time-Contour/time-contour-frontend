@@ -1,4 +1,5 @@
 import type { ProjectRole } from './construction'
+export type PageResult<T> = { items: T[]; total: number }
 export type Department = { id: string; code: string; name: string; kind: 'CONSTRUCTION' | 'OTHER' }
 export type Person = { id: string; name: string; email: string }
 export type Member = {
@@ -17,6 +18,7 @@ export type Tree = {
   manageDepartments: boolean
   admin: boolean
   memberId: string | null
+  pageSize: number
 }
 export const statuses = {
   PLANNED: 'По плану',

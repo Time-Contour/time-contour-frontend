@@ -1,3 +1,4 @@
+import { usePagedResource } from '../../hooks/usePagedResource'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
@@ -9,11 +10,12 @@ import {
   type Risk,
   type Task,
   type Note,
+  type PageResult,
   type Detail,
   type Tree,
 } from '../../api/workspace'
 import { useProjectPath, useResource, useMutation } from '../../hooks/useWorkspace'
-import { Workspace, Load, Submit, Pager } from '../../components/projects/Workspace'
+import { Workspace, Load, Submit, LoadMore, ExpandableList } from '../../components/projects/Workspace'
 import { Button } from '../../components/ui/Button'
 import { ArrowRight, ShieldAlert, Sparkles } from 'lucide-react'
 import { TaskStatus, TaskCode, RelatedTask, BackLink } from '../../components/projects/TaskList'
@@ -23,10 +25,9 @@ import { useAppLayout } from '../../layouts/useAppLayout'
 
 function Comments({ task, tree, refresh }: { task: Task; tree: Tree; refresh: () => void }) {
   const url = useProjectPath() + '/tasks/' + task.id + '/comments'
-  const [page, move] = useState(0)
   const [key, reset] = useState(() => crypto.randomUUID())
   const [volume, toggle] = useState(false)
-  const notes = useResource<Note[]>(url + '?page=' + page)
+  const notes = usePagedResource<PageResult<Note>>(url)
   const action = useMutation()
   const names = new Map(tree.members.map((m) => [m.userId, m.name]))
   return (
@@ -46,7 +47,7 @@ function Comments({ task, tree, refresh }: { task: Task; tree: Tree; refresh: ()
               () => {
                 reset(crypto.randomUUID())
                 toggle(false)
-                move(0)
+
                 notes.reload()
                 refresh()
               },
@@ -111,7 +112,7 @@ function Comments({ task, tree, refresh }: { task: Task; tree: Tree; refresh: ()
         </form>
       )}
       <Load state={notes} />
-      {notes.data?.map((n) => (
+      {notes.data?.items.map((n) => (
         <article className="tc-note" key={n.id}>
           <small>
             {names.get(n.authorUserId) ?? 'Бывший участник'} · {date(n.createdAt)}
@@ -125,8 +126,8 @@ function Comments({ task, tree, refresh }: { task: Task; tree: Tree; refresh: ()
           )}
         </article>
       ))}
-      {!notes.data?.length && !notes.loading && !notes.error && <small>Нет комментариев</small>}
-      <Pager page={page} move={move} more={notes.data?.length === 20} />
+      {!notes.data?.items.length && !notes.loading && !notes.error && <small>Нет комментариев</small>}
+      <LoadMore {...notes} />
     </section>
   )
 }
@@ -416,7 +417,7 @@ function Card() {
       {(data.related.length > 0 || can('edit')) && (
         <section className="panel tc-card">
           <h2>Связанные задачи</h2>
-          {data.related.map((r) => (
+          <ExpandableList pageSize={tree.pageSize} items={data.related.map((r) => (
             <div key={r.id} className="tc-row">
               <RelatedTask task={r} />
               {can('edit') && (
@@ -431,7 +432,7 @@ function Card() {
                 </Button>
               )}
             </div>
-          ))}
+          ))} />
           {can('edit') && (
             <RelatedSearch
               omit={[t.id, ...data.related.map((r) => r.id)]}

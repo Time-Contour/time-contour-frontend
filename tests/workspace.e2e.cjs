@@ -93,7 +93,7 @@ async function check(browser, width) {
           email: 'test@example.com',
           roleNames: ['USER'],
         },
-        projects: [
+        projects: { items: [
           {
             id: 'p',
             code: 'ZHK',
@@ -112,20 +112,23 @@ async function check(browser, width) {
             memberId: 'm3',
             timezone: 'UTC',
           },
-        ],
+        ], total: 2 },
+        notifications: { items: [], total: 0, unread: 0 },
+        comments: { items: [], total: 0 },
         organization: {
           members,
           departments: [dept],
           roles: worker ? [] : ['BRIGADIER', 'WORKER'],
           manageDepartments: !worker,
           memberId: me.id,
+          pageSize: 20,
         },
-        candidates: [
+        candidates: { items: [
           {
             person: { name: 'Новый сотрудник', id: 'u4', email: 'new@example.org' },
             assigned: false,
           },
-        ],
+        ], total: 1 },
         supervisors: ['m2'],
         tasks: {
           items: [
@@ -203,6 +206,12 @@ async function check(browser, width) {
         else errors.push(a)
         return r.fulfill({ status: 201, json: 'new-id' })
       }
+      if (key === 'tasks' && url.searchParams.has('page') && width === 360 && !worker) {
+        const page = Number(url.searchParams.get('page'))
+        if (url.searchParams.get('q')) return r.fulfill({ json: { ...data.tasks, items: [task], total: 1 } })
+        return r.fulfill({ json: { ...data.tasks, total: 5, items: page === 0 ? data.tasks.items : [{ ...task, id: 'next', code: 'W-005', title: 'Следующая страница' }] } })
+      }
+      if (key === 'p' || key === 'p2') return r.fulfill({ json: data.projects.items.find(project => project.id === key) })
       return r.fulfill({ json: data[key] ?? [] })
     }
     if (req.resourceType() === 'document') return r.fulfill({ path: 'dist/index.html' })
@@ -249,6 +258,17 @@ async function check(browser, width) {
     await p.evaluate(() => (document.documentElement.style.fontSize = ''))
   }
   await size('list')
+  if (width === 360) {
+    await p.getByRole('button', { name: 'Показать ещё', exact: true }).click()
+    await p.getByText('Следующая страница').waitFor()
+    assert.equal(await p.locator('.tc-list tbody tr a').count(), 5)
+    assert.equal(await p.getByRole('button', { name: 'Показать ещё', exact: true }).count(), 0)
+    await size('more')
+    await p.getByRole('searchbox', { name: 'Поиск задач' }).fill('Плитка')
+    await p.waitForFunction(() => document.querySelectorAll('.tc-list tbody tr a').length === 1)
+    await p.getByRole('searchbox', { name: 'Поиск задач' }).fill('')
+    await p.waitForFunction(() => document.querySelectorAll('.tc-list tbody tr a').length === 4)
+  }
   const filter = p.getByLabel('Статус', { exact: true })
   await filter.click()
   await size('select')

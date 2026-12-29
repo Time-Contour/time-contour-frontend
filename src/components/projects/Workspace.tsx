@@ -1,4 +1,4 @@
-import { useRef, useEffect, type ReactNode } from 'react'
+import { useRef, useEffect, useState, type ReactNode } from 'react'
 import { Button } from '../ui/Button'
 import { NoProject } from './NoProject'
 import { useAppLayout } from '../../layouts/useAppLayout'
@@ -20,13 +20,13 @@ export function Workspace({ children }: { children: ReactNode }) {
 export function Load({
   state,
 }: {
-  state: { error?: string; loading: boolean; reload: () => void }
+  state: { error?: string; loading: boolean; reload: () => void; retry?: () => void }
 }) {
   if (state.error)
     return (
       <div role="alert" className="tc-error">
         {state.error}{' '}
-        <Button secondary onClick={state.reload}>
+        <Button secondary onClick={state.retry ?? state.reload}>
           Повторить
         </Button>
       </div>
@@ -74,26 +74,27 @@ export function Dialog({
     </dialog>
   )
 }
-export function Pager({
-  page,
-  move,
-  more,
-}: {
-  page: number
-  move: (n: number) => void
+export function LoadMore({ more, loading, loadMore }: {
   more: boolean
+  loading?: boolean
+  loadMore: () => void
 }) {
-  return !page && !more ? null : (
-    <div className="tc-row">
-      <Button secondary disabled={!page} onClick={() => move(page - 1)}>
-        Назад
-      </Button>
-      <span>{page + 1}</span>
-      <Button secondary disabled={!more} onClick={() => move(page + 1)}>
-        Далее
+  return more ? (
+    <div className="tc-load-more">
+      <Button secondary disabled={loading} onClick={loadMore}>
+        {loading ? 'Загрузка…' : 'Показать ещё'}
       </Button>
     </div>
-  )
+  ) : null
+}
+/** Reveals children of a loaded graph without truncating its relationships. */
+export function ExpandableList({ items, pageSize }: { items: ReactNode[]; pageSize: number }) {
+  const [pages, setPages] = useState(1)
+  const count = pages * pageSize
+  return <>
+    {items.slice(0, count)}
+    <LoadMore more={items.length > count} loadMore={() => setPages((value) => value + 1)} />
+  </>
 }
 export function Submit({
   state,

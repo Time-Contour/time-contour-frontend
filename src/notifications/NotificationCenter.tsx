@@ -13,8 +13,7 @@ const dateFormat = new Intl.DateTimeFormat('ru', {
 export function NotificationCenter() {
   const id = useId()
   const [open, setOpen] = useState(false)
-  const { status, items, load, cancel, markRead } = useNotifications()
-  const unread = items.filter((item) => !item.read).length
+  const { status, items, unread, more, loadMore, load, cancel, markRead } = useNotifications()
 
   return (
     <>
@@ -69,12 +68,12 @@ export function NotificationCenter() {
             <Icon name="close" size={20} />
           </button>
         </div>
-        {status === 'loading' ? (
+        {status === 'loading' && !items.length ? (
           <div className="notification-empty" role="status">
             <Loader small />
             <p>Загрузка…</p>
           </div>
-        ) : status === 'error' ? (
+        ) : status === 'error' && !items.length ? (
           <div className="notification-empty" role="alert">
             <Icon name="info" size={30} />
             <h3>Не удалось загрузить уведомления</h3>
@@ -108,6 +107,13 @@ export function NotificationCenter() {
                 </button>
               </li>
             ))}
+            {more && (
+              <li className="tc-load-more">
+                <button className="text-button" disabled={status === 'loading'} onClick={loadMore}>
+                  {status === 'loading' ? 'Загрузка…' : status === 'error' ? 'Повторить' : 'Показать ещё'}
+                </button>
+              </li>
+            )}
           </ul>
         ) : (
           <div className="notification-empty">

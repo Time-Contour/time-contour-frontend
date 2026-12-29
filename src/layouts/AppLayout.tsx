@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { profileInitials } from '../api/profile-display'
-import { getProjects, roleLabels, type ProjectView } from '../api/construction'
+import { getProject, getProjects, roleLabels, type ProjectView } from '../api/construction'
 import { navigation, pageTitle } from '../app/navigation'
 import { logout } from '../auth/session'
 import { Logo } from '../components/brand/Logo'
@@ -33,28 +33,59 @@ export function AppLayout() {
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null)
   const [projectLoading, setProjectLoading] = useState(true)
   const [projectError, setProjectError] = useState('')
+  const [projectPaging, setProjectPaging] = useState({ page: 0, count: 0, total: 0 })
+  const [projectMoreLoading, setProjectMoreLoading] = useState(false)
+  const selectedRef = useRef<string | null>(null)
+  const moreBusy = useRef(false)
+  const loadedProjectPage = useRef(0)
+  const refreshingProjects = useRef(false)
   const drawer = useRef<HTMLDialogElement>(null)
   const menuButton = useRef<HTMLButtonElement>(null)
 
   const latestLoad = useRef(0)
   const loadProjects = useCallback(async (userId: string, background = false) => {
+    if (background && (moreBusy.current || refreshingProjects.current)) return
     const sequence = ++latestLoad.current
+    refreshingProjects.current = true
     if (!background) setProjectLoading(true)
     setProjectError('')
     try {
-      const items = await getProjects(userId)
+      const response = await getProjects(userId)
+      const items = [...response.items]
+      let count = response.items.length
+      let total = response.total
+      let page = 0
+      // Refresh only the pages that the user has already opened.
+      while (page < loadedProjectPage.current && count < total) {
+        const next = await getProjects(userId, page + 1)
+        if (sequence !== latestLoad.current) return
+        if (!next.items.length) break
+        page++
+        count += next.items.length
+        total = next.total
+        items.push(...next.items)
+      }
+      // Keep the selected object available even when it is outside the first page.
+      const current = selectedRef.current
+      if (current && !items.some((project) => project.id === current)) {
+        const selected = await getProject(current).catch(() => null)
+        if (selected) items.push(selected)
+      }
       if (sequence !== latestLoad.current) return
-      setProjects(items)
-      setSelectedProjectId((current) =>
-        current && items.some((project) => project.id === current)
-          ? current
-          : (items[0]?.id ?? null),
-      )
+      setProjects([...new Map(items.map((item) => [item.id, item])).values()])
+      loadedProjectPage.current = page
+      setProjectPaging({ page, count, total })
+      const next = current && items.some((project) => project.id === current) ? current : (items[0]?.id ?? null)
+      selectedRef.current = next
+      setSelectedProjectId(next)
     } catch (error) {
       if (sequence !== latestLoad.current) return
       setProjectError(error instanceof Error ? error.message : 'Не удалось загрузить проекты.')
     } finally {
-      if (sequence === latestLoad.current) setProjectLoading(false)
+      if (sequence === latestLoad.current) {
+        refreshingProjects.current = false
+        setProjectLoading(false)
+      }
     }
   }, [])
 
@@ -70,13 +101,45 @@ export function AppLayout() {
     () => (user?.id ? loadProjects(user.id) : Promise.resolve()),
     [loadProjects, user],
   )
-  const selectProject = useCallback((projectId: string) => setSelectedProjectId(projectId), [])
+  const selectProject = useCallback((projectId: string) => {
+    selectedRef.current = projectId
+    if (projects.some((project) => project.id === projectId)) {
+      setSelectedProjectId(projectId)
+      return
+    }
+    void getProject(projectId).then((project) => {
+      if (selectedRef.current !== projectId) return
+      setProjects((items) => [...items.filter((item) => item.id !== project.id), project])
+      setSelectedProjectId(projectId)
+    }).catch(() => notify('Не удалось открыть проект.'))
+  }, [projects, notify])
+  const loadMoreProjects = async () => {
+    if (!user?.id || moreBusy.current || refreshingProjects.current || projectPaging.count >= projectPaging.total) return
+    moreBusy.current = true
+    setProjectMoreLoading(true)
+    const sequence = latestLoad.current
+    try {
+      const next = await getProjects(user.id, projectPaging.page + 1)
+      if (sequence !== latestLoad.current) return
+      setProjects((items) => [...new Map([...items, ...next.items].map((project) => [project.id, project])).values()])
+      loadedProjectPage.current = projectPaging.page + 1
+      setProjectPaging({ page: projectPaging.page + 1, count: next.items.length ? projectPaging.count + next.items.length : next.total, total: next.total })
+      setProjectError('')
+    } catch {
+      setProjectError('Не удалось загрузить следующие проекты.')
+    } finally {
+      moreBusy.current = false
+      setProjectMoreLoading(false)
+    }
+  }
   const selectedProject = projects.find((project) => project.id === selectedProjectId) ?? null
 
   useEffect(() => {
     if (!user?.id) return
     void Promise.resolve().then(() => {
       setProjects([])
+      selectedRef.current = null
+      loadedProjectPage.current = 0
       setSelectedProjectId(null)
       return loadProjects(user.id)
     })
@@ -229,6 +292,11 @@ export function AppLayout() {
                           </option>
                         ))}
                       </select>
+                      {projectPaging.count < projectPaging.total && (
+                        <button className="text-button project-more" aria-label="Показать ещё проекты" disabled={projectMoreLoading} onClick={() => void loadMoreProjects()}>
+                          {projectMoreLoading ? 'Загрузка…' : 'Показать ещё'}
+                        </button>
+                      )}
                       {selectedProject && (
                         <span className="project-role">
                           {selectedProject.role
@@ -279,6 +347,7 @@ export function AppLayout() {
               selectProject,
               projectLoading,
               projectError,
+              projectTotal: projectPaging.total,
               reloadProjects,
             }}
           />

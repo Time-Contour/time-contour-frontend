@@ -56,13 +56,12 @@ window.fetch = async (input, options) => {
     throw new Error(`Unexpected fixture request: ${url}`)
   if (url.endsWith('/users/me') && (!options?.method || options.method === 'GET'))
     console.info('[fixture] GET profile', ++profileRequests)
-  if (url.endsWith('/projects')) return Response.json([])
-  if (url.endsWith('/notifications')) {
+  if (url.includes('/projects?')) return Response.json({ items: [], total: 0 })
+  if (url.includes('/notifications?')) {
     console.info('[fixture] GET notifications', ++notificationRequests)
     if (params.has('notificationError'))
       return Response.json({ detail: 'Unavailable' }, { status: 503 })
-    return Response.json(
-      params.has('notificationItems')
+    return Response.json({ items: params.has('notificationItems')
         ? [
             {
               id: 'example-notice',
@@ -72,8 +71,7 @@ window.fetch = async (input, options) => {
               read: false,
             },
           ]
-        : [],
-    )
+        : [], total: params.has('notificationItems') ? 1 : 0, unread: params.has('notificationItems') ? 1 : 0 })
   }
   if (params.has('error'))
     return Response.json(

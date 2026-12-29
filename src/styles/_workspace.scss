@@ -20,3 +20,10 @@
   color: var(--muted);
   margin: 14px 0 24px;
 }
+
+.tc-load-more {
+  display: flex;
+  justify-content: center;
+  padding: 12px 0 0;
+}
+.project-more { flex-shrink: 0; }

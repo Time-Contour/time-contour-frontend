@@ -1,7 +1,8 @@
+import { usePagedResource } from '../../hooks/usePagedResource'
 import { useState } from 'react'
 import { query, type Task, type Feed, type Tree } from '../../api/workspace'
-import { useProjectPath, useResource, useDebounce, useMutation } from '../../hooks/useWorkspace'
-import { Dialog, Load, Submit, Pager } from '../../components/projects/Workspace'
+import { useProjectPath, useDebounce, useMutation } from '../../hooks/useWorkspace'
+import { Dialog, Load, Submit, LoadMore } from '../../components/projects/Workspace'
 import { TaskCode } from '../../components/projects/TaskList'
 import { Button } from '../../components/ui/Button'
 
@@ -14,11 +15,10 @@ export function RelatedSearch({
 }) {
   const path = useProjectPath()
   const [q, set] = useState('')
-  const [page, move] = useState(0)
   const [opened, open] = useState(false)
   const stable = useDebounce(q)
-  const list = useResource<Feed>(
-    opened && stable === q ? path + '/tasks' + query({ q, page }) : null,
+  const list = usePagedResource<Feed>(
+    opened && stable === q ? path + '/tasks' + query({ q }) : null,
   )
   const options = list.data?.items.filter((t) => !omit.includes(t.id))
   return (
@@ -31,7 +31,7 @@ export function RelatedSearch({
         placeholder="Код или название"
         onChange={(e) => {
           set(e.target.value)
-          move(0)
+
         }}
       />
       <Load state={list} />
@@ -43,7 +43,7 @@ export function RelatedSearch({
         ))}
       </div>
       {options?.length === 0 && <small>Нет доступных задач на странице</small>}
-      <Pager page={page} move={move} more={(page + 1) * 20 < (list.data?.total ?? 0)} />
+      <LoadMore {...list} />
     </details>
   )
 }
