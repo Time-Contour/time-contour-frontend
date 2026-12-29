@@ -22,7 +22,7 @@ const members = ['PROJECT_MANAGER', 'FOREMAN', 'BRIGADIER', 'WORKER'].map((role,
     'Александр-Константин Константинопольский-Рождественский',
   ][i],
   role,
-  editable: i > 0,
+  editable: true,
 }))
 const task = {
   id: 'w',
@@ -54,7 +54,7 @@ const risk = {
 }
 async function check(browser, width) {
   const p = await browser.newPage({
-    viewport: { width, height: 820 },
+    viewport: { width, height: width === 320 ? 568 : 820 },
     hasTouch: width < 1024,
     reducedMotion: width === 1440 ? 'no-preference' : 'reduce',
   })
@@ -93,26 +93,29 @@ async function check(browser, width) {
           email: 'test@example.com',
           roleNames: ['USER'],
         },
-        projects: { items: [
-          {
-            id: 'p',
-            code: 'ZHK',
-            name: 'ЖК Северный',
-            role: me.role,
-            memberId: me.id,
-            timezone: 'Europe/Moscow',
-            planStartDate: '2026-12-01',
-            planEndDate: '2027-05-01',
-          },
-          {
-            id: 'p2',
-            code: 'SECOND',
-            name: 'Второй проект',
-            role: 'WORKER',
-            memberId: 'm3',
-            timezone: 'UTC',
-          },
-        ], total: 2 },
+        projects: {
+          items: [
+            {
+              id: 'p',
+              code: 'ZHK',
+              name: 'ЖК Северный',
+              role: me.role,
+              memberId: me.id,
+              timezone: 'Europe/Moscow',
+              planStartDate: '2026-12-01',
+              planEndDate: '2027-05-01',
+            },
+            {
+              id: 'p2',
+              code: 'SECOND',
+              name: 'Второй проект',
+              role: 'WORKER',
+              memberId: 'm3',
+              timezone: 'UTC',
+            },
+          ],
+          total: 2,
+        },
         notifications: { items: [], total: 0, unread: 0 },
         comments: { items: [], total: 0 },
         organization: {
@@ -123,12 +126,15 @@ async function check(browser, width) {
           memberId: me.id,
           pageSize: 20,
         },
-        candidates: { items: [
-          {
-            person: { name: 'Новый сотрудник', id: 'u4', email: 'new@example.org' },
-            assigned: false,
-          },
-        ], total: 1 },
+        candidates: {
+          items: [
+            {
+              person: { name: 'Новый сотрудник', id: 'u4', email: 'new@example.org' },
+              assigned: false,
+            },
+          ],
+          total: 1,
+        },
         supervisors: ['m2'],
         tasks: {
           items: [
@@ -206,12 +212,56 @@ async function check(browser, width) {
         else errors.push(a)
         return r.fulfill({ status: 201, json: 'new-id' })
       }
+      if (key === 'candidates') {
+        const people = [
+          {
+            person: { id: 'u0', name: members[0].name, email: 'manager@example.org' },
+            assigned: true,
+          },
+          {
+            person: {
+              id: 'u3',
+              name: members[3].name,
+              email: 'very-long-worker-address-for-mobile@example.org',
+            },
+            assigned: true,
+          },
+          {
+            person: { id: 'u4', name: 'Новый сотрудник', email: 'new@example.org' },
+            assigned: false,
+          },
+          {
+            person: { id: 'u5', name: 'Ещё сотрудник', email: 'next@example.org' },
+            assigned: false,
+          },
+        ]
+        const query = url.searchParams.get('q')?.toLowerCase() || ''
+        const filtered = people.filter(({ person }) =>
+          (person.name + person.email).toLowerCase().includes(query),
+        )
+        const page = Number(url.searchParams.get('page') || 0)
+        if (page > 0) await new Promise((resolve) => setTimeout(resolve, 180))
+        return r.fulfill({
+          json: { items: filtered.slice(page * 3, (page + 1) * 3), total: filtered.length },
+        })
+      }
       if (key === 'tasks' && url.searchParams.has('page') && width === 360 && !worker) {
         const page = Number(url.searchParams.get('page'))
-        if (url.searchParams.get('q')) return r.fulfill({ json: { ...data.tasks, items: [task], total: 1 } })
-        return r.fulfill({ json: { ...data.tasks, total: 5, items: page === 0 ? data.tasks.items : [{ ...task, id: 'next', code: 'W-005', title: 'Следующая страница' }] } })
+        if (url.searchParams.get('q'))
+          return r.fulfill({ json: { ...data.tasks, items: [task], total: 1 } })
+        return r.fulfill({
+          json: {
+            ...data.tasks,
+            total: 5,
+            items:
+              page === 0
+                ? data.tasks.items
+                : [{ ...task, id: 'next', code: 'W-005', title: 'Следующая страница' }],
+          },
+        })
       }
-      if (key === 'p' || key === 'p2') return r.fulfill({ json: data.projects.items.find(project => project.id === key) })
+      if (key === 'p' || key === 'p2')
+        return r.fulfill({ json: data.projects.items.find((project) => project.id === key) })
       return r.fulfill({ json: data[key] ?? [] })
     }
     if (req.resourceType() === 'document') return r.fulfill({ path: 'dist/index.html' })
@@ -221,8 +271,28 @@ async function check(browser, width) {
   async function size(tag) {
     const overflow = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)
     assert.equal(overflow, 0, tag + ' overflow ' + width)
+    const candidateLayout = await p.evaluate(() => {
+      const result = document.querySelector('.candidate-results')
+      if (!result) return true
+      const rows = [...result.querySelectorAll('.candidate-row')]
+      return (
+        result.scrollWidth <= result.clientWidth + 1 &&
+        rows.every((row, i) => {
+          const bounds = row.getBoundingClientRect()
+          const previous = rows[i - 1]?.getBoundingClientRect()
+          return (
+            row.scrollHeight <= row.clientHeight + 1 &&
+            (!previous || bounds.top >= previous.bottom - 1)
+          )
+        })
+      )
+    })
+    assert.equal(candidateLayout, true, tag + ' candidate content overlap ' + width)
     if (process.env.TC_SCREENSHOTS)
-      await p.screenshot({ path: path.join(tmpdir(), width + tag + '.png') })
+      await p.screenshot({
+        path: path.join(tmpdir(), width + tag + '.png'),
+        animations: 'disabled',
+      })
   }
   await p.goto(origin + '/organization')
   const button = p.getByRole('button', { name: 'Добавить участника' })
@@ -235,7 +305,28 @@ async function check(browser, width) {
   }
   await button.click()
   const d = p.getByRole('dialog')
+  await d.getByText('Новый сотрудник').waitFor()
+  assert.equal(await d.getByText('В проекте', { exact: true }).count(), 2)
+  assert.equal(await d.getByRole('button', { name: /Алексей Орлов/ }).isDisabled(), true)
+  assert.equal(await d.locator('.candidate-row').count(), 3)
+  await size('candidatePicker')
+  await d.getByRole('button', { name: 'Показать ещё', exact: true }).click()
+  await d.getByRole('button', { name: 'Загрузка…', exact: true }).waitFor()
+  await d.getByText('Ещё сотрудник').waitFor()
+  await p.waitForFunction(() => {
+    const list = document.querySelector('.candidate-results')
+    const last = list?.lastElementChild
+    return !!last && last.getBoundingClientRect().bottom <= list.getBoundingClientRect().bottom + 2
+  })
+  assert.equal(await d.locator('.candidate-row').count(), 4)
+  assert.equal(await d.getByRole('button', { name: 'Показать ещё', exact: true }).count(), 0)
+  await size('candidateMore')
+  await d.getByRole('searchbox').fill('Новый сотрудник')
+  await p.waitForFunction(
+    () => document.querySelectorAll('.candidate-results .candidate-row').length === 1,
+  )
   await d.getByText('Новый сотрудник').click()
+  await d.getByText('new@example.org').waitFor()
   await d.locator('select').nth(0).selectOption('WORKER')
   await d.locator('select').nth(1).selectOption('d')
   await d.locator('select').nth(2).selectOption('m2')
@@ -243,6 +334,23 @@ async function check(browser, width) {
   await d.getByRole('button', { name: 'Добавить', exact: true }).click()
   await d.getByText(/Повторное назначение/).waitFor()
   await d.getByRole('button', { name: 'Добавить', exact: true }).click()
+  await d.waitFor({ state: 'hidden' })
+  await p.getByRole('button', { name: 'Сменить руководителя' }).click()
+  await d.getByText('Текущий руководитель').waitFor()
+  assert.equal(await d.getByRole('button', { name: /Алексей Орлов/ }).isDisabled(), true)
+  const existing = d.getByRole('button', { name: /Александр-Константин/ })
+  assert.equal(await existing.isEnabled(), true)
+  await size('managerPicker')
+  await existing.click()
+  await d.locator('.candidate-selected').waitFor()
+  assert.equal(
+    await d.getByRole('button', { name: 'Сменить руководителя', exact: true }).isEnabled(),
+    true,
+  )
+  await size('managerSelected')
+  await d.getByRole('button', { name: 'Изменить', exact: true }).click()
+  await d.getByRole('searchbox').waitFor()
+  await d.getByRole('button', { name: 'Закрыть' }).click()
   await d.waitFor({ state: 'hidden' })
   await p.goto(origin + '/home')
   await p.getByRole('columnheader', { name: 'Статус' }).waitFor({ state: 'attached' })

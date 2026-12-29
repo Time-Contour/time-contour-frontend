@@ -15,7 +15,13 @@ import {
   type Tree,
 } from '../../api/workspace'
 import { useProjectPath, useResource, useMutation } from '../../hooks/useWorkspace'
-import { Workspace, Load, Submit, LoadMore, ExpandableList } from '../../components/projects/Workspace'
+import {
+  Workspace,
+  Load,
+  Submit,
+  LoadMore,
+  ExpandableList,
+} from '../../components/projects/Workspace'
 import { Button } from '../../components/ui/Button'
 import { ArrowRight, ShieldAlert, Sparkles } from 'lucide-react'
 import { TaskStatus, TaskCode, RelatedTask, BackLink } from '../../components/projects/TaskList'
@@ -113,7 +119,7 @@ function Comments({ task, tree, refresh }: { task: Task; tree: Tree; refresh: ()
       )}
       <Load state={notes} />
       {notes.data?.items.map((n) => (
-        <article className="tc-note" key={n.id}>
+        <article className="tc-note tc-page-item" key={n.id}>
           <small>
             {names.get(n.authorUserId) ?? 'Бывший участник'} · {date(n.createdAt)}
           </small>
@@ -126,7 +132,9 @@ function Comments({ task, tree, refresh }: { task: Task; tree: Tree; refresh: ()
           )}
         </article>
       ))}
-      {!notes.data?.items.length && !notes.loading && !notes.error && <small>Нет комментариев</small>}
+      {!notes.data?.items.length && !notes.loading && !notes.error && (
+        <small>Нет комментариев</small>
+      )}
       <LoadMore {...notes} />
     </section>
   )
@@ -417,22 +425,25 @@ function Card() {
       {(data.related.length > 0 || can('edit')) && (
         <section className="panel tc-card">
           <h2>Связанные задачи</h2>
-          <ExpandableList pageSize={tree.pageSize} items={data.related.map((r) => (
-            <div key={r.id} className="tc-row">
-              <RelatedTask task={r} />
-              {can('edit') && (
-                <Button
-                  secondary
-                  disabled={action.pending}
-                  onClick={() =>
-                    void action.save(url + '/relations/' + r.id, 'DELETE', undefined, reload)
-                  }
-                >
-                  Убрать связь
-                </Button>
-              )}
-            </div>
-          ))} />
+          <ExpandableList
+            pageSize={tree.pageSize}
+            items={data.related.map((r) => (
+              <div key={r.id} className="tc-row">
+                <RelatedTask task={r} />
+                {can('edit') && (
+                  <Button
+                    secondary
+                    disabled={action.pending}
+                    onClick={() =>
+                      void action.save(url + '/relations/' + r.id, 'DELETE', undefined, reload)
+                    }
+                  >
+                    Убрать связь
+                  </Button>
+                )}
+              </div>
+            ))}
+          />
           {can('edit') && (
             <RelatedSearch
               omit={[t.id, ...data.related.map((r) => r.id)]}

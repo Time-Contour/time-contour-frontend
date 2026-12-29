@@ -3,7 +3,13 @@ import { useAppLayout } from '../../layouts/useAppLayout'
 import { useProjectPath, useResource, useMutation } from '../../hooks/useWorkspace'
 import { type Tree, type Department, type Member, type Person, query } from '../../api/workspace'
 import { roleLabels, type ProjectRole } from '../../api/construction'
-import { Workspace, Load, Dialog, Submit, ExpandableList } from '../../components/projects/Workspace'
+import {
+  Workspace,
+  Load,
+  Dialog,
+  Submit,
+  ExpandableList,
+} from '../../components/projects/Workspace'
 import { Button } from '../../components/ui/Button'
 import { CandidatePicker } from './CandidatePicker'
 
@@ -128,6 +134,7 @@ function MemberEditor({
           <CandidatePicker
             path={path}
             replace={replace}
+            managerId={tree.members.find((member) => member.role === 'PROJECT_MANAGER')?.userId}
             selected={person}
             pick={(p) => {
               pick(p)
@@ -342,27 +349,37 @@ function Structure() {
       </div>
       <section className="panel tc-card" key={String(expanded) + String(!!text)}>
         {groups.get('')?.map((m) => branch(m)) ?? <p>Руководитель проекта не назначен</p>}
-        <ExpandableList key={text} pageSize={pageSize} items={tree.departments.map((d) => {
-          const match = (d.name + ' ' + d.code).toLowerCase().includes(text)
-          const items = (groups.get(d.id) ?? []).map((m) => branch(m, match)).filter(Boolean)
-          if (!match && !items.length) return null
-          return (
-            <details key={d.id} open={expanded || !!text} className="tc-dept">
-              <summary>
-                {d.name}{' '}
-                <small>
-                  {d.code} · {d.kind === 'CONSTRUCTION' ? 'Строительство' : 'Обеспечение'}
-                </small>
-              </summary>
-              {tree.manageDepartments && (
-                <Button secondary onClick={() => edit({ kind: 'unit', unit: d })}>
-                  Изменить отдел
-                </Button>
-              )}
-              {items.length ? <ExpandableList items={items} pageSize={pageSize} /> : <p className="muted">В отделе пока нет сотрудников</p>}
-            </details>
-          )
-        }).filter(Boolean)} />
+        <ExpandableList
+          key={text}
+          pageSize={pageSize}
+          items={tree.departments
+            .map((d) => {
+              const match = (d.name + ' ' + d.code).toLowerCase().includes(text)
+              const items = (groups.get(d.id) ?? []).map((m) => branch(m, match)).filter(Boolean)
+              if (!match && !items.length) return null
+              return (
+                <details key={d.id} open={expanded || !!text} className="tc-dept">
+                  <summary>
+                    {d.name}{' '}
+                    <small>
+                      {d.code} · {d.kind === 'CONSTRUCTION' ? 'Строительство' : 'Обеспечение'}
+                    </small>
+                  </summary>
+                  {tree.manageDepartments && (
+                    <Button secondary onClick={() => edit({ kind: 'unit', unit: d })}>
+                      Изменить отдел
+                    </Button>
+                  )}
+                  {items.length ? (
+                    <ExpandableList items={items} pageSize={pageSize} />
+                  ) : (
+                    <p className="muted">В отделе пока нет сотрудников</p>
+                  )}
+                </details>
+              )
+            })
+            .filter(Boolean)}
+        />
         {!tree.departments.length && <p>В проекте пока нет отделов.</p>}
         {text && <p className="tc-no-result">Совпадений нет</p>}
       </section>

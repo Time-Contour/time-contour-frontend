@@ -150,7 +150,7 @@ export function Risks({ task, focus }: { task?: string; focus?: string }) {
         </p>
       )}
       {ordered?.map((r) => (
-        <article key={r.id} className="panel tc-card" data-selected={r.id === focus}>
+        <article key={r.id} className="panel tc-card tc-page-item" data-selected={r.id === focus}>
           <div className="tc-row">
             <span className={'tc-level ' + r.severity}>{levels[r.severity]} критичность</span>
             <div className="tc-row">

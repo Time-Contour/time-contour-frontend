@@ -1,5 +1,6 @@
 import { useRef, useEffect, useState, type ReactNode } from 'react'
 import { Button } from '../ui/Button'
+import { LoadMoreButton } from '../ui/LoadMoreButton'
 import { NoProject } from './NoProject'
 import { useAppLayout } from '../../layouts/useAppLayout'
 
@@ -20,7 +21,13 @@ export function Workspace({ children }: { children: ReactNode }) {
 export function Load({
   state,
 }: {
-  state: { error?: string; loading: boolean; reload: () => void; retry?: () => void }
+  state: {
+    error?: string
+    loading: boolean
+    reload: () => void
+    retry?: () => void
+    data?: unknown
+  }
 }) {
   if (state.error)
     return (
@@ -31,7 +38,7 @@ export function Load({
         </Button>
       </div>
     )
-  return state.loading ? (
+  return state.loading && state.data === undefined ? (
     <p role="status" className="muted">
       Загрузка…
     </p>
@@ -74,16 +81,18 @@ export function Dialog({
     </dialog>
   )
 }
-export function LoadMore({ more, loading, loadMore }: {
+export function LoadMore({
+  more,
+  loading,
+  loadMore,
+}: {
   more: boolean
   loading?: boolean
   loadMore: () => void
 }) {
   return more ? (
     <div className="tc-load-more">
-      <Button secondary disabled={loading} onClick={loadMore}>
-        {loading ? 'Загрузка…' : 'Показать ещё'}
-      </Button>
+      <LoadMoreButton loading={loading} onClick={loadMore} />
     </div>
   ) : null
 }
@@ -91,10 +100,12 @@ export function LoadMore({ more, loading, loadMore }: {
 export function ExpandableList({ items, pageSize }: { items: ReactNode[]; pageSize: number }) {
   const [pages, setPages] = useState(1)
   const count = pages * pageSize
-  return <>
-    {items.slice(0, count)}
-    <LoadMore more={items.length > count} loadMore={() => setPages((value) => value + 1)} />
-  </>
+  return (
+    <>
+      {items.slice(0, count)}
+      <LoadMore more={items.length > count} loadMore={() => setPages((value) => value + 1)} />
+    </>
+  )
 }
 export function Submit({
   state,

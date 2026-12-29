@@ -31,13 +31,12 @@ export function RelatedSearch({
         placeholder="Код или название"
         onChange={(e) => {
           set(e.target.value)
-
         }}
       />
       <Load state={list} />
       <div className="tc-results">
         {options?.map((t) => (
-          <button type="button" key={t.id} onClick={() => choose(t)}>
+          <button className="tc-page-item" type="button" key={t.id} onClick={() => choose(t)}>
             <TaskCode code={t.code} /> · {t.title}
           </button>
         ))}

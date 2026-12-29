@@ -2,10 +2,23 @@ import { useState } from 'react'
 import { usePagedResource } from '../../hooks/usePagedResource'
 import { Link } from 'react-router-dom'
 import { useAppLayout } from '../../layouts/useAppLayout'
-import { projectsPath, useMutation, useResource, useProjectPath, useDebounce } from '../../hooks/useWorkspace'
+import {
+  projectsPath,
+  useMutation,
+  useResource,
+  useProjectPath,
+  useDebounce,
+} from '../../hooks/useWorkspace'
 import { TaskList } from '../../components/projects/TaskList'
 import { ArrowRight, ListChecks, Network, ShieldAlert } from 'lucide-react'
-import { date, query, type Person, type Feed, type RiskFeed, type PageResult } from '../../api/workspace'
+import {
+  date,
+  query,
+  type Person,
+  type Feed,
+  type RiskFeed,
+  type PageResult,
+} from '../../api/workspace'
 import { CandidatePicker } from '../projects/CandidatePicker'
 import { Button } from '../../components/ui/Button'
 import { Workspace, Load, LoadMore, Dialog, Submit } from '../../components/projects/Workspace'
@@ -137,7 +150,9 @@ export function HomePage() {
   const [open, set] = useState(false)
   const [q, search] = useState('')
   const stable = useDebounce(q)
-  const projects = usePagedResource<PageResult<ProjectView>>(projectTotal > 1 ? projectsPath + query({ q: stable }) : null)
+  const projects = usePagedResource<PageResult<ProjectView>>(
+    projectTotal > 1 ? projectsPath + query({ q: stable }) : null,
+  )
   return (
     <div className="tc tc-stack">
       {user?.roleNames?.includes('ADMIN') && (
@@ -162,18 +177,18 @@ export function HomePage() {
           <Load state={projects} />
           {projects.data?.items.length === 0 && <p>Проекты не найдены.</p>}
           {projects.data?.items.map((p) => (
-              <button
-                key={p.id}
-                className="tc-choice"
-                aria-pressed={p.id === selectedProject?.id}
-                onClick={() => selectProject(p.id)}
-              >
-                {p.name}
-                <small>
-                  {p.role ? roleLabels[p.role] : 'Администратор'} · до {date(p.planEndDate)}
-                </small>
-              </button>
-            ))}
+            <button
+              key={p.id}
+              className="tc-choice tc-page-item"
+              aria-pressed={p.id === selectedProject?.id}
+              onClick={() => selectProject(p.id)}
+            >
+              {p.name}
+              <small>
+                {p.role ? roleLabels[p.role] : 'Администратор'} · до {date(p.planEndDate)}
+              </small>
+            </button>
+          ))}
           <LoadMore {...projects} />
         </section>
       )}

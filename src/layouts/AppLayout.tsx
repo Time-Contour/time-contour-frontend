@@ -9,6 +9,7 @@ import { SiteFooter } from '../components/brand/SiteFooter'
 import { useUserProfile } from '../hooks/useUserProfile'
 import { Sidebar } from './Sidebar'
 import { Icon } from '../components/ui/Icon'
+import { LoadMoreButton } from '../components/ui/LoadMoreButton'
 import { ThemeToggle } from '../components/ui/ThemeToggle'
 import { AmbientBackground } from '../components/background/AmbientBackground'
 import { NavigationSearch } from './NavigationSearch'
@@ -75,7 +76,10 @@ export function AppLayout() {
       setProjects([...new Map(items.map((item) => [item.id, item])).values()])
       loadedProjectPage.current = page
       setProjectPaging({ page, count, total })
-      const next = current && items.some((project) => project.id === current) ? current : (items[0]?.id ?? null)
+      const next =
+        current && items.some((project) => project.id === current)
+          ? current
+          : (items[0]?.id ?? null)
       selectedRef.current = next
       setSelectedProjectId(next)
     } catch (error) {
@@ -101,29 +105,46 @@ export function AppLayout() {
     () => (user?.id ? loadProjects(user.id) : Promise.resolve()),
     [loadProjects, user],
   )
-  const selectProject = useCallback((projectId: string) => {
-    selectedRef.current = projectId
-    if (projects.some((project) => project.id === projectId)) {
-      setSelectedProjectId(projectId)
-      return
-    }
-    void getProject(projectId).then((project) => {
-      if (selectedRef.current !== projectId) return
-      setProjects((items) => [...items.filter((item) => item.id !== project.id), project])
-      setSelectedProjectId(projectId)
-    }).catch(() => notify('Не удалось открыть проект.'))
-  }, [projects, notify])
+  const selectProject = useCallback(
+    (projectId: string) => {
+      selectedRef.current = projectId
+      if (projects.some((project) => project.id === projectId)) {
+        setSelectedProjectId(projectId)
+        return
+      }
+      void getProject(projectId)
+        .then((project) => {
+          if (selectedRef.current !== projectId) return
+          setProjects((items) => [...items.filter((item) => item.id !== project.id), project])
+          setSelectedProjectId(projectId)
+        })
+        .catch(() => notify('Не удалось открыть проект.'))
+    },
+    [projects, notify],
+  )
   const loadMoreProjects = async () => {
-    if (!user?.id || moreBusy.current || refreshingProjects.current || projectPaging.count >= projectPaging.total) return
+    if (
+      !user?.id ||
+      moreBusy.current ||
+      refreshingProjects.current ||
+      projectPaging.count >= projectPaging.total
+    )
+      return
     moreBusy.current = true
     setProjectMoreLoading(true)
     const sequence = latestLoad.current
     try {
       const next = await getProjects(user.id, projectPaging.page + 1)
       if (sequence !== latestLoad.current) return
-      setProjects((items) => [...new Map([...items, ...next.items].map((project) => [project.id, project])).values()])
+      setProjects((items) => [
+        ...new Map([...items, ...next.items].map((project) => [project.id, project])).values(),
+      ])
       loadedProjectPage.current = projectPaging.page + 1
-      setProjectPaging({ page: projectPaging.page + 1, count: next.items.length ? projectPaging.count + next.items.length : next.total, total: next.total })
+      setProjectPaging({
+        page: projectPaging.page + 1,
+        count: next.items.length ? projectPaging.count + next.items.length : next.total,
+        total: next.total,
+      })
       setProjectError('')
     } catch {
       setProjectError('Не удалось загрузить следующие проекты.')
@@ -293,9 +314,12 @@ export function AppLayout() {
                         ))}
                       </select>
                       {projectPaging.count < projectPaging.total && (
-                        <button className="text-button project-more" aria-label="Показать ещё проекты" disabled={projectMoreLoading} onClick={() => void loadMoreProjects()}>
-                          {projectMoreLoading ? 'Загрузка…' : 'Показать ещё'}
-                        </button>
+                        <LoadMoreButton
+                          compact
+                          label="Показать ещё проекты"
+                          loading={projectMoreLoading}
+                          onClick={() => void loadMoreProjects()}
+                        />
                       )}
                       {selectedProject && (
                         <span className="project-role">

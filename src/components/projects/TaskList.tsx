@@ -116,7 +116,7 @@ export function TaskList({
           {items.map((t) => {
             const unit = units.get(t.departmentId)
             return (
-              <tr key={t.id}>
+              <tr key={t.id} className={compact ? undefined : 'tc-page-item'}>
                 <th scope="row">
                   <small>
                     <TaskCode code={t.code} />
