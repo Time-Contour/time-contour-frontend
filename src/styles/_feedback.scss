@@ -1,6 +1,11 @@
 .toast {
   --signal: var(--brand-green);
   position: fixed;
+  inset: auto;
+  margin: 0;
+  &[popover] {
+    overflow: visible;
+  }
   z-index: 100;
   top: calc(102px + env(safe-area-inset-top));
   right: max(20px, (100vw - var(--header-width)) / 2);

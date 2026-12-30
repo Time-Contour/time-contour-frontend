@@ -98,7 +98,7 @@ export function TaskList({
   return (
     <div className="tc-list">
       <table
-        aria-label={compact ? 'Ближайшие задачи' : 'Список задач'}
+        aria-label={compact ? 'Последние задачи' : 'Список задач'}
         className={compact ? 'tc-compact' : undefined}
       >
         <thead>
@@ -142,14 +142,6 @@ export function TaskList({
                     <CalendarDays size={15} aria-hidden />
                     {date(t.plannedEnd)}
                   </time>
-                  {!compact && t.plannedVolume !== null && (
-                    <div className="tc-volume">
-                      <progress max="100" value={t.progress} aria-label="Выполнение" />
-                      <small>
-                        {t.completedVolume} из {t.plannedVolume} {t.unit}
-                      </small>
-                    </div>
-                  )}
                 </td>
                 <td className="tc-go">
                   <OpenLink to={'/tasks/' + t.id} title={t.title} />

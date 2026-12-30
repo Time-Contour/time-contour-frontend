@@ -77,7 +77,8 @@ async function check(browser, width) {
   let forecast = true,
     worker = false,
     attempts = 0,
-    comment = ''
+    comment = '',
+    reports = []
   await p.route('**/*', async (r) => {
     const req = r.request(),
       url = new URL(req.url()),
@@ -174,7 +175,7 @@ async function check(browser, width) {
         preview: forecast ? [risk] : [],
         w: {
           task: worker ? task : { ...task, actions: ['assign'] },
-          assignees: ['m1', 'm2', 'm3'],
+          assignees: ['m1'],
           related: worker ? [] : [{ ...task, id: 's', title: 'Поставка', code: 'S-001' }],
         },
         risks: {
@@ -197,6 +198,28 @@ async function check(browser, width) {
       if (a.endsWith('/p2/tasks'))
         return r.fulfill({ json: { items: [], creatable: [], total: 0 } })
       if (req.method() !== 'GET') {
+        if (key === 'reports') {
+          const body = req.postDataJSON()
+          assert.equal(body.taskIds.length, 2)
+          reports = [
+            {
+              id: 'report-1',
+              authorMemberId: me.id,
+              authorName: me.name,
+              reportDate: body.reportDate,
+              description: body.description,
+              aiStatus: 'PENDING',
+              version: 0,
+              editable: true,
+            },
+          ]
+          return r.fulfill({ status: 201, json: 'report-1' })
+        }
+        if (key === 'report-1') {
+          const body = req.postDataJSON()
+          reports[0] = { ...reports[0], description: body.description, version: 1 }
+          return r.fulfill({ status: 204 })
+        }
         if (key === 'members') {
           assert.deepEqual(req.postDataJSON(), {
             userId: 'u4',
@@ -207,11 +230,19 @@ async function check(browser, width) {
           if (++attempts === 1)
             return r.fulfill({ status: 409, json: { detail: 'Повторное назначение' } })
         } else if (key === 'assignee') {
-          assert.equal(req.postDataJSON().assigneeMemberId, 'm2')
+          assert.equal(req.postDataJSON().assigneeMemberId, 'm1')
         } else if (key === 'comments') comment = req.postDataJSON().text
         else errors.push(a)
         return r.fulfill({ status: 201, json: 'new-id' })
       }
+      if (key === 'reports') return r.fulfill({ json: { items: reports, total: reports.length } })
+      if (key === 'report-1')
+        return r.fulfill({
+          json: {
+            report: reports[0],
+            tasks: [task, data.tasks.items[1]].map((item) => ({ ...item, readable: true })),
+          },
+        })
       if (key === 'candidates') {
         const people = [
           {
@@ -333,6 +364,8 @@ async function check(browser, width) {
   await size('dialog')
   await d.getByRole('button', { name: 'Добавить', exact: true }).click()
   await d.getByText(/Повторное назначение/).waitFor()
+  assert.equal(await d.locator('.toast').count(), 1)
+  await size('modalToast')
   await d.getByRole('button', { name: 'Добавить', exact: true }).click()
   await d.waitFor({ state: 'hidden' })
   await p.getByRole('button', { name: 'Сменить руководителя' }).click()
@@ -388,7 +421,7 @@ async function check(browser, width) {
   await assignee.click()
   await size('options')
   await p.keyboard.press('Escape')
-  await assignee.selectOption('m2')
+  await assignee.selectOption('m1')
   await p.getByRole('button', { name: 'Назначить', exact: true }).click()
   await p.getByText('Исполнитель обновлён').waitFor()
   await p.getByRole('link', { name: 'Перейти к риску' }).click()
@@ -403,6 +436,26 @@ async function check(browser, width) {
   await p.keyboard.press('Escape')
   await d.waitFor({ state: 'hidden' })
   await p.getByRole('searchbox', { name: 'Поиск задач' }).fill('Плитка')
+  await p.goto(origin + '/reports')
+  await p.getByText('Пока нет отчётов').waitFor()
+  await p.getByRole('button', { name: 'Создать отчёт', exact: true }).click()
+  await d.getByRole('textbox', { name: 'Описание смены' }).fill('Уточнили сроки и поставки')
+  await d.getByRole('button', { name: /W-002/ }).click()
+  await d.getByRole('button', { name: /Подтвердить готовность/ }).click()
+  await size('reportEditor')
+  await d.getByRole('button', { name: 'Сохранить отчёт' }).click()
+  await d.getByText('Уточнили сроки и поставки').waitFor()
+  await d.getByRole('link', { name: /W-002/ }).waitFor()
+  await size('reportDetail')
+  await d.getByRole('button', { name: 'Редактировать' }).click()
+  await d.getByRole('textbox', { name: 'Описание смены' }).fill('Новая версия отчёта')
+  await d.getByRole('button', { name: 'Сохранить отчёт' }).click()
+  await d.getByText('Новая версия отчёта').waitFor()
+  await d.getByRole('button', { name: 'Закрыть' }).click()
+  await p.getByRole('button', { name: 'Открыть', exact: true }).waitFor()
+  await size('reportList')
+  await p.goto(origin + '/tasks')
+  await p.getByRole('searchbox', { name: 'Поиск задач' }).fill('плитка')
   await p.locator('#active-project').selectOption('p2')
   await p.getByText('Нет задач по выбранным условиям.').waitFor()
   assert.equal(await p.getByRole('searchbox', { name: 'Поиск задач' }).inputValue(), '')

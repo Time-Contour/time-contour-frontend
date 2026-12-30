@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Icon } from './Icon'
 
 const SUCCESS_TOAST_MS = 4200
@@ -11,13 +12,26 @@ export function Toast({ notice }: { notice: Notice }) {
   const [hover, hovering] = useState(false)
   const [focused, focus] = useState(false)
   const success = notice.tone === 'success'
+  const ref = useRef<HTMLDivElement>(null)
+  const modal = !success ? document.querySelector<HTMLDialogElement>('dialog[open]') : null
+  useEffect(() => {
+    const element = ref.current
+    if (modal && element && typeof element.showPopover === 'function') {
+      element.showPopover()
+      return () => {
+        if (element.matches(':popover-open')) element.hidePopover()
+      }
+    }
+  }, [modal])
   useEffect(() => {
     if (closed || hover || focused) return
     const timer = window.setTimeout(() => close(true), success ? SUCCESS_TOAST_MS : ERROR_TOAST_MS)
     return () => window.clearTimeout(timer)
   }, [closed, hover, focused, success])
-  return (
+  const content = (
     <div
+      ref={ref}
+      popover={modal ? 'manual' : undefined}
       className="toast"
       data-tone={notice.tone}
       data-closed={closed}
@@ -43,4 +57,5 @@ export function Toast({ notice }: { notice: Notice }) {
       </button>
     </div>
   )
+  return modal ? createPortal(content, modal) : content
 }

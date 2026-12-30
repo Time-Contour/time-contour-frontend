@@ -131,7 +131,7 @@ function Overview() {
       <Load state={risks} />
       {feed.data && feed.data.items.length > 0 && (
         <div>
-          <h2>{p.role === 'WORKER' ? 'Мои задачи' : 'Ближайшие задачи'}</h2>
+          <h2>{p.role === 'WORKER' ? 'Мои задачи' : 'Последние задачи'}</h2>
           <TaskList compact items={feed.data.items.slice(0, 5)} />
         </div>
       )}

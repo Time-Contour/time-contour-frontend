@@ -2,6 +2,7 @@ export const navigation = [
   { path: '/home', label: 'Обзор', icon: 'home' },
   { path: '/tasks', label: 'Задачи', icon: 'works' },
   { path: '/risks', label: 'AI-риски', icon: 'risk' },
+  { path: '/reports', label: 'Отчёты', icon: 'file-text' },
   { path: '/organization', label: 'Структура проекта', icon: 'users' },
   { path: '/assistant', label: 'AI-ассистент', icon: 'sparkles' },
 ] as const

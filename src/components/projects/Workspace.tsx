@@ -118,11 +118,6 @@ export function Submit({
 }) {
   return (
     <>
-      {state.error && (
-        <p role="alert" className="tc-error">
-          {state.error}
-        </p>
-      )}
       <Button type="submit" disabled={state.pending || disabled}>
         {state.pending ? 'Сохранение…' : label}
       </Button>

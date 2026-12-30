@@ -8,6 +8,8 @@ import { date, query, levels, states, riskStatuses, type RiskFeed } from '../../
 import { useProjectPath, useMutation } from '../../hooks/useWorkspace'
 import { Workspace, Load, LoadMore } from '../../components/projects/Workspace'
 import { Button } from '../../components/ui/Button'
+import { AnalysisStatus } from '../../components/projects/AnalysisStatus'
+import { CircleAlert, Clock3 } from 'lucide-react'
 
 const RISK_REFRESH_INTERVAL_MS = 300000
 const RISK_STALE_AFTER_MS = 86400000
@@ -69,32 +71,37 @@ export function Risks({ task, focus }: { task?: string; focus?: string }) {
           Обновить
         </Button>
       </div>
-      {!task && data && (data.analysis.overdue > 0 || data.analysis.blocked > 0) && (
-        <div className="tc-row tc-warning" role="status">
-          <strong>По данным проекта</strong>
-          <span>Просрочено · {data.analysis.overdue}</span>
-          <span>Заблокировано · {data.analysis.blocked}</span>
-        </div>
-      )}
       {!task && data && (
-        <div className="tc-row">
-          {Object.entries(states).map(([key, title]) => {
-            const n = data.analysis.states[key as keyof typeof states]
-            return n ? (
-              <span
-                key={key}
-                className={key === 'FAILED' || key === 'RETRY' ? 'tc-warning' : 'muted'}
-              >
-                {title} · {n}
-              </span>
-            ) : null
-          })}
-        </div>
-      )}
-      {time && now - Date.parse(time) > RISK_STALE_AFTER_MS && (
-        <small className="tc-warning">
-          Последняя проверка была более суток назад. Данные могут устареть.
-        </small>
+        <section className="panel risk-summary" aria-label="Состояние анализа проекта">
+          <div className="risk-summary-line">
+            <strong>По данным проекта</strong>
+            <div className="risk-summary-chips">
+              {data.analysis.overdue > 0 && (
+                <span className="analysis-status" data-status="FAILED">
+                  <Clock3 size={15} aria-hidden /> Просрочено <b>{data.analysis.overdue}</b>
+                </span>
+              )}
+              {data.analysis.blocked > 0 && (
+                <span className="analysis-status" data-status="RETRY">
+                  <CircleAlert size={15} aria-hidden /> Заблокировано <b>{data.analysis.blocked}</b>
+                </span>
+              )}
+            </div>
+          </div>
+          <div className="risk-summary-chips">
+            {Object.keys(states).map((key) => {
+              const status = key as keyof typeof states
+              const count = data.analysis.states[status]
+              return count ? <AnalysisStatus key={status} status={status} count={count} /> : null
+            })}
+          </div>
+          {time && now - Date.parse(time) > RISK_STALE_AFTER_MS && (
+            <div className="risk-stale-note">
+              <CircleAlert size={17} aria-hidden />
+              <span>Данные могут устареть: последняя проверка была более суток назад.</span>
+            </div>
+          )}
+        </section>
       )}
       <div className="tc-grid">
         <select

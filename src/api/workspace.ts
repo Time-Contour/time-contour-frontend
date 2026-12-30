@@ -48,15 +48,8 @@ export type Task = {
   status: keyof typeof statuses
   plannedStart: string | null
   plannedEnd: string
-  expectedCompletionDate: string | null
-  progress: number
-  blockedReason: string | null
   version: number
-  plannedVolume: number | null
-  completedVolume: number | null
-  unit: string | null
   location: string | null
-  reviewComment: string | null
   aiStatus: keyof typeof states
   aiAnalyzedAt: string | null
   actions: string[]

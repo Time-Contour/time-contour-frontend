@@ -32,7 +32,6 @@ import { useAppLayout } from '../../layouts/useAppLayout'
 function Comments({ task, tree, refresh }: { task: Task; tree: Tree; refresh: () => void }) {
   const url = useProjectPath() + '/tasks/' + task.id + '/comments'
   const [key, reset] = useState(() => crypto.randomUUID())
-  const [volume, toggle] = useState(false)
   const notes = usePagedResource<PageResult<Note>>(url)
   const action = useMutation()
   const names = new Map(tree.members.map((m) => [m.userId, m.name]))
@@ -52,7 +51,6 @@ function Comments({ task, tree, refresh }: { task: Task; tree: Tree; refresh: ()
               { ...data, requestId: key },
               () => {
                 reset(crypto.randomUUID())
-                toggle(false)
 
                 notes.reload()
                 refresh()
@@ -63,57 +61,13 @@ function Comments({ task, tree, refresh }: { task: Task; tree: Tree; refresh: ()
         >
           <label>
             Сообщение
-            <textarea required name="text" maxLength={3000} placeholder="Что сделано за смену?" />
+            <textarea
+              required
+              name="text"
+              maxLength={3000}
+              placeholder="Добавьте комментарий к задаче"
+            />
           </label>
-          {task.actions.includes('progress') && (
-            <>
-              <label className="tc-check">
-                <input
-                  type="checkbox"
-                  checked={volume}
-                  onChange={(e) => toggle(e.target.checked)}
-                />
-                Указать объём за смену
-              </label>
-              {volume && (
-                <div className="tc-grid">
-                  <label>
-                    Объём, {task.unit}
-                    <input
-                      type="number"
-                      step="0.001"
-                      min="0.001"
-                      inputMode="decimal"
-                      name="completedVolumeDelta"
-                      required
-                    />
-                  </label>
-                  <label>
-                    Дата смены
-                    <input type="date" name="reportDate" />
-                  </label>
-                  <label>
-                    Рабочих
-                    <input type="number" name="workerCount" min="0" inputMode="numeric" />
-                  </label>
-                  <label>
-                    Простой, ч
-                    <input
-                      type="number"
-                      step="0.01"
-                      name="downtimeHours"
-                      min="0"
-                      inputMode="decimal"
-                    />
-                  </label>
-                  <label>
-                    Причина простоя
-                    <input name="downtimeReason" maxLength={300} />
-                  </label>
-                </div>
-              )}
-            </>
-          )}
           <Submit state={action} label="Отправить" />
         </form>
       )}
@@ -126,8 +80,8 @@ function Comments({ task, tree, refresh }: { task: Task; tree: Tree; refresh: ()
           <p>{n.text}</p>
           {n.completedVolumeDelta !== null && (
             <small>
-              +{n.completedVolumeDelta} {task.unit} · {date(n.reportDate)} · Рабочих{' '}
-              {n.workerCount ?? '—'} · Простой {n.downtimeHours ?? '—'} ч {n.downtimeReason}
+              +{n.completedVolumeDelta} · {date(n.reportDate)} · Рабочих {n.workerCount ?? '—'} ·
+              Простой {n.downtimeHours ?? '—'} ч {n.downtimeReason}
             </small>
           )}
         </article>
@@ -234,8 +188,6 @@ function Card() {
         </div>
         <h2>{t.title}</h2>
         {t.description && <p>{t.description}</p>}
-        {t.blockedReason && <p className="tc-warning">{t.blockedReason}</p>}
-        {t.reviewComment && <p>Замечание при приёмке · {t.reviewComment}</p>}
         <div className="tc-grid">
           <div>
             <small>План</small>
@@ -246,16 +198,10 @@ function Card() {
             <small>Исполнитель</small>
             {owner?.name ?? 'Не назначен'}
           </div>
-          {t.expectedCompletionDate && (
+          {t.location && (
             <div>
-              <small>Ожидаемая готовность</small>
-              {date(t.expectedCompletionDate)}
-            </div>
-          )}
-          {dept?.kind === 'CONSTRUCTION' && (
-            <div>
-              <small>Выполнено · {t.progress}%</small>
-              {t.completedVolume} из {t.plannedVolume} {t.unit} {t.location}
+              <small>Место работ</small>
+              {t.location}
             </div>
           )}
         </div>
@@ -286,7 +232,7 @@ function Card() {
               >
                 <option value="">Не назначен</option>
                 {tree.members
-                  .filter((m) => data.assignees.includes(m.id))
+                  .filter((m) => data.assignees.includes(m.id) || m.id === t.assigneeMemberId)
                   .map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.name}
@@ -316,26 +262,12 @@ function Card() {
             <label>
               Статус
               <select name="status" defaultValue={t.status}>
-                {(['OPEN', 'IN_PROGRESS', 'BLOCKED', 'IN_REVIEW', 'COMPLETED'] as const).map(
-                  (s) => (
-                    <option key={s} value={s}>
-                      {statuses[s]}
-                    </option>
-                  ),
-                )}
+                {Object.entries(statuses).map(([status, title]) => (
+                  <option key={status} value={status}>
+                    {title}
+                  </option>
+                ))}
               </select>
-            </label>
-            <label>
-              Причина блокировки
-              <input name="blockedReason" maxLength={1000} defaultValue={t.blockedReason ?? ''} />
-            </label>
-            <label>
-              Готовность
-              <input
-                type="date"
-                name="expectedCompletionDate"
-                defaultValue={t.expectedCompletionDate ?? ''}
-              />
             </label>
             <Button type="submit" disabled={action.pending}>
               Сохранить статус
@@ -366,47 +298,7 @@ function Card() {
               </Button>
             </>
           )}
-          {can('submit') && (
-            <Button
-              disabled={action.pending}
-              onClick={() => void action.save(url + '/submit', 'POST', {}, reload)}
-            >
-              Передать на приёмку
-            </Button>
-          )}
-          {can('review') && (
-            <>
-              <Button
-                disabled={action.pending}
-                onClick={() => {
-                  if (confirm('Принять работу «' + t.title + '»? Объём будет зафиксирован.'))
-                    void action.save(url + '/accept', 'POST', {}, reload)
-                }}
-              >
-                Принять работу
-              </Button>
-              <Button
-                secondary
-                disabled={action.pending}
-                onClick={() => {
-                  const comment = prompt('Что нужно исправить?')
-                  if (comment?.trim())
-                    void action.save(url + '/return', 'POST', { comment }, reload)
-                }}
-              >
-                На доработку
-              </Button>
-            </>
-          )}
         </div>
-        {action.error && (
-          <p role="alert" className="tc-error">
-            {action.error}{' '}
-            <Button secondary onClick={reload}>
-              Обновить
-            </Button>
-          </p>
-        )}
         {editing && (
           <TaskEditor
             task={t}

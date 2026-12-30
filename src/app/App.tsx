@@ -9,6 +9,7 @@ import { TasksPage } from '../pages/tasks/TasksPage'
 import { TaskPage } from '../pages/tasks/TaskPage'
 import { OrganizationPage } from '../pages/projects/OrganizationPage'
 import { RisksPage } from '../pages/risks/RisksPage'
+import { ReportsPage } from '../pages/reports/ReportsPage'
 import { AssistantPage } from '../pages/assistant/AssistantPage'
 import { NotFoundPage } from '../pages/workspace/NotFoundPage'
 
@@ -32,6 +33,7 @@ export default function App() {
         <Route path="tasks/:taskId" element={<TaskPage />} />
         <Route path="organization" element={<OrganizationPage />} />
         <Route path="risks" element={<RisksPage />} />
+        <Route path="reports" element={<ReportsPage />} />
         <Route path="works" element={<Navigate to="/tasks" replace />} />
         <Route path="departments" element={<Navigate to="/tasks" replace />} />
         <Route path="assistant" element={<AssistantPage />} />

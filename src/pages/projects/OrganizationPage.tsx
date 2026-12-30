@@ -74,6 +74,7 @@ function MemberEditor({
   done,
 }: EditorProps & { tree: Tree; target?: Member; replace?: boolean }) {
   const path = useProjectPath()
+  const { notify } = useAppLayout()
   const action = useMutation()
   const [person, pick] = useState<Person | null>(null)
   const [role, setRole] = useState<ProjectRole | ''>(
@@ -107,6 +108,22 @@ function MemberEditor({
       <form
         onSubmit={(e) => {
           e.preventDefault()
+          if (!target && !person) {
+            notify('Сначала выберите участника.')
+            return
+          }
+          if (!role) {
+            notify('Выберите должность.')
+            return
+          }
+          if (managed && !dept) {
+            notify('Выберите отдел.')
+            return
+          }
+          if (managed && !bosses.data?.includes(supervisor)) {
+            notify('Выберите непосредственного руководителя.')
+            return
+          }
           if (
             replace &&
             !confirm(
@@ -148,7 +165,6 @@ function MemberEditor({
           <label>
             Должность
             <select
-              required
               value={role}
               onChange={(e) => {
                 setRole(e.target.value as ProjectRole)
@@ -170,7 +186,6 @@ function MemberEditor({
             <label>
               Отдел
               <select
-                required
                 value={dept}
                 onChange={(e) => {
                   setDept(e.target.value)
@@ -190,7 +205,7 @@ function MemberEditor({
             {bosses.data && (
               <label>
                 Непосредственный руководитель
-                <select required value={supervisor} onChange={(e) => setSupervisor(e.target.value)}>
+                <select value={supervisor} onChange={(e) => setSupervisor(e.target.value)}>
                   <option value="">Выберите руководителя</option>
                   {tree.members
                     .filter((m) => bosses.data?.includes(m.id) && m.id !== target?.id)
@@ -207,9 +222,6 @@ function MemberEditor({
         )}
         <Submit
           state={action}
-          disabled={
-            (!target && !person) || !role || (managed && !bosses.data?.includes(supervisor))
-          }
           label={replace ? 'Сменить руководителя' : target ? 'Сохранить' : 'Добавить'}
         />
         {target && (

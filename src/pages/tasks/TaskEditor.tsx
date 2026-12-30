@@ -5,6 +5,7 @@ import { useProjectPath, useDebounce, useMutation } from '../../hooks/useWorkspa
 import { Dialog, Load, Submit, LoadMore } from '../../components/projects/Workspace'
 import { TaskCode } from '../../components/projects/TaskList'
 import { Button } from '../../components/ui/Button'
+import { FileText, Plus, Search } from 'lucide-react'
 
 export function RelatedSearch({
   omit = [],
@@ -22,22 +23,42 @@ export function RelatedSearch({
   )
   const options = list.data?.items.filter((t) => !omit.includes(t.id))
   return (
-    <details onToggle={(e) => open(e.currentTarget.open)}>
+    <details
+      className="candidate-picker task-link-picker"
+      onToggle={(e) => open(e.currentTarget.open)}
+    >
       <summary>Связать с задачей</summary>
-      <input
-        aria-label="Найти задачу"
-        type="search"
-        value={q}
-        placeholder="Код или название"
-        onChange={(e) => {
-          set(e.target.value)
-        }}
-      />
+      <div className="candidate-search">
+        <Search size={18} aria-hidden />
+        <input
+          aria-label="Найти задачу"
+          type="search"
+          value={q}
+          placeholder="Код или название"
+          onChange={(e) => {
+            set(e.target.value)
+          }}
+        />
+      </div>
       <Load state={list} />
-      <div className="tc-results">
+      <div className="candidate-results">
         {options?.map((t) => (
-          <button className="tc-page-item" type="button" key={t.id} onClick={() => choose(t)}>
-            <TaskCode code={t.code} /> · {t.title}
+          <button
+            className="candidate-row tc-page-item"
+            type="button"
+            key={t.id}
+            onClick={() => choose(t)}
+          >
+            <span className="candidate-avatar">
+              <FileText size={17} aria-hidden />
+            </span>
+            <span className="candidate-identity">
+              <small>
+                <TaskCode code={t.code} />
+              </small>
+              <strong>{t.title}</strong>
+            </span>
+            <Plus className="candidate-arrow" size={17} aria-hidden />
           </button>
         ))}
       </div>
@@ -64,12 +85,8 @@ export function TaskEditor({
   const [dept, set] = useState(task?.departmentId ?? '')
   const [related, select] = useState<Task[]>([])
   const people = new Map(tree.members.map((m) => [m.id, m]))
-  const construction = tree.departments.find((d) => d.id === dept)?.kind === 'CONSTRUCTION'
-  const departments = tree.departments.filter(
-    (d) =>
-      allowed.includes(d.id) &&
-      (!task || (d.kind === 'CONSTRUCTION') === (task.plannedVolume !== null)),
-  )
+  const actor = tree.members.find((member) => member.id === tree.memberId)
+  const departments = tree.departments.filter((department) => allowed.includes(department.id))
   return (
     <Dialog title={task ? 'Изменить задачу' : 'Новая задача'} close={close} busy={action.pending}>
       <form
@@ -82,7 +99,6 @@ export function TaskEditor({
             task ? 'PUT' : 'POST',
             {
               ...data,
-              plannedVolume: construction ? Number(data.plannedVolume) : null,
               relatedIds: related.map((t) => t.id),
               version: task?.version,
             },
@@ -118,12 +134,7 @@ export function TaskEditor({
         <div className="tc-grid">
           <label>
             Начало
-            <input
-              type="date"
-              name="plannedStart"
-              required={construction}
-              defaultValue={task?.plannedStart ?? ''}
-            />
+            <input type="date" name="plannedStart" defaultValue={task?.plannedStart ?? ''} />
           </label>
           <label>
             Срок
@@ -131,44 +142,9 @@ export function TaskEditor({
           </label>
         </div>
         <label>
-          Ожидаемая готовность
-          <input
-            type="date"
-            name="expectedCompletionDate"
-            defaultValue={task?.expectedCompletionDate ?? ''}
-          />
+          Место работ
+          <input name="location" maxLength={180} defaultValue={task?.location ?? ''} />
         </label>
-        {construction && (
-          <>
-            <div className="tc-grid">
-              <label>
-                Объём
-                <input
-                  name="plannedVolume"
-                  type="number"
-                  step="0.001"
-                  min="0.001"
-                  required
-                  defaultValue={task?.plannedVolume ?? ''}
-                />
-              </label>
-              <label>
-                Единица
-                <input
-                  name="unit"
-                  placeholder="м²"
-                  required
-                  maxLength={24}
-                  defaultValue={task?.unit ?? ''}
-                />
-              </label>
-            </div>
-            <label>
-              Место работ
-              <input name="location" maxLength={180} defaultValue={task?.location ?? ''} />
-            </label>
-          </>
-        )}
         {dept && (
           <label>
             Исполнитель
@@ -180,12 +156,18 @@ export function TaskEditor({
               <option value="">Не назначен</option>
               {tree.members
                 .filter(
-                  (m) =>
-                    m.departmentId === dept &&
-                    (tree.manageDepartments ||
-                      (m.id === tree.memberId && m.role !== 'FOREMAN') ||
-                      m.supervisorMemberId === tree.memberId ||
-                      people.get(m.supervisorMemberId ?? '')?.supervisorMemberId === tree.memberId),
+                  (member) =>
+                    member.departmentId === dept &&
+                    (member.id === task?.assigneeMemberId ||
+                      (actor?.role === 'PROJECT_MANAGER'
+                        ? ['FOREMAN', 'DEPARTMENT_HEAD'].includes(member.role)
+                        : tree.admin ||
+                          (actor?.role === 'DEPARTMENT_HEAD'
+                            ? member.role === 'DEPARTMENT_MEMBER' || member.id === actor.id
+                            : ['BRIGADIER', 'WORKER'].includes(member.role) &&
+                              (member.supervisorMemberId === tree.memberId ||
+                                people.get(member.supervisorMemberId ?? '')?.supervisorMemberId ===
+                                  tree.memberId)))),
                 )
                 .map((m) => (
                   <option key={m.id} value={m.id}>
