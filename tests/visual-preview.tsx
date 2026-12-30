@@ -48,6 +48,25 @@ let profile = {
     : 'ivan.mareev@example.test',
   createdAt: '2026-12-01T10:00:00Z',
 }
+const notificationItems = params.has('notificationPages')
+  ? Array.from({ length: 5 }, (_, index) => ({
+      id: 'example-notice-' + index,
+      message: 'Уведомление ' + (index + 1),
+      kind: 'info',
+      createdAt: new Date().toISOString(),
+      read: false,
+    }))
+  : params.has('notificationItems')
+    ? [
+        {
+          id: 'example-notice',
+          message: 'Пример уведомления с сервера',
+          kind: 'info',
+          createdAt: new Date().toISOString(),
+          read: false,
+        },
+      ]
+    : []
 let notificationRequests = 0
 let profileRequests = 0
 window.fetch = async (input, options) => {
@@ -61,17 +80,34 @@ window.fetch = async (input, options) => {
     console.info('[fixture] GET notifications', ++notificationRequests)
     if (params.has('notificationError'))
       return Response.json({ detail: 'Unavailable' }, { status: 503 })
-    return Response.json({ items: params.has('notificationItems')
-        ? [
-            {
-              id: 'example-notice',
-              message: 'Пример уведомления с сервера',
-              kind: 'info',
-              createdAt: new Date().toISOString(),
-              read: false,
-            },
-          ]
-        : [], total: params.has('notificationItems') ? 1 : 0, unread: params.has('notificationItems') ? 1 : 0 })
+    const page = Number(new URL(url).searchParams.get('page') || 0)
+    return Response.json({
+      items: notificationItems.slice(page * 2, page * 2 + 2),
+      total: notificationItems.length,
+      unread: notificationItems.filter((item) => !item.read).length,
+    })
+  }
+  if (url.endsWith('/assistant/usage'))
+    return Response.json({
+      limit: 50,
+      remaining: 49,
+      resetsAt: new Date(expiresAt * 1000).toISOString(),
+      riskUsesModel: false,
+      contextMaxCharacters: 4000,
+      maxMessageCharacters: 4000,
+      maxMessages: 20,
+    })
+  if (url.endsWith('/assistant/chat'))
+    return new Response(
+      'event:token\ndata: {"text":"Демонстрационный ответ"}\n\nevent:done\ndata: {"text":"ok"}\n\n',
+      {
+        headers: { 'Content-Type': 'text/event-stream' },
+      },
+    )
+  if (url.endsWith('/read') && url.includes('/notifications/')) {
+    const item = notificationItems.find((notice) => url.includes('/' + notice.id + '/'))
+    if (item) item.read = true
+    return new Response(null, { status: 204 })
   }
   if (params.has('error'))
     return Response.json(

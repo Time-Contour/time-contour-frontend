@@ -252,7 +252,7 @@ export function AppLayout() {
           </nav>
           <div className="topbar-end">
             <NavigationSearch />
-            <NotificationCenter />
+            <NotificationCenter onError={notify} />
             <ThemeToggle />
             <button
               className="avatar avatar-top"

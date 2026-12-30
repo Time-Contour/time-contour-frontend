@@ -35,7 +35,6 @@ function List() {
           aria-label="Поиск задач"
           onChange={(e) => {
             set(e.target.value)
-
           }}
         />
         {p?.role === 'WORKER' ? (
@@ -46,7 +45,6 @@ function List() {
             aria-pressed={mine}
             onClick={() => {
               only(!mine)
-
             }}
           >
             {mine ? 'Показать все' : 'Мои задачи'}
@@ -62,7 +60,6 @@ function List() {
           value={status}
           onChange={(e) => {
             filter(e.target.value)
-
           }}
         >
           <option value="">Все статусы</option>
@@ -77,7 +74,6 @@ function List() {
           value={departmentId}
           onChange={(e) => {
             unit(e.target.value)
-
           }}
         >
           <option value="">Все отделы</option>

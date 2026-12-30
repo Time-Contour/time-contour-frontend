@@ -79,6 +79,15 @@ async function check(browser, width) {
     attempts = 0,
     comment = '',
     reports = []
+  let notificationPageFailed = false
+  let unread = 5
+  const notices = Array.from({ length: 5 }, (_, i) => ({
+    id: 'notice-' + i,
+    message: 'Уведомление ' + (i + 1),
+    createdAt: '2026-12-30T12:00:00Z',
+    kind: 'info',
+    read: false,
+  }))
   await p.route('**/*', async (r) => {
     const req = r.request(),
       url = new URL(req.url()),
@@ -194,6 +203,41 @@ async function check(browser, width) {
           manage: !worker,
           provider: 'LOCAL_MOCK',
         },
+      }
+      if (a.endsWith('/assistant/usage'))
+        return r.fulfill({
+          json: {
+            limit: 50,
+            remaining: 49,
+            resetsAt: new Date(Date.now() + 3600000).toISOString(),
+            riskUsesModel: false,
+            contextMaxCharacters: 4000,
+            maxMessageCharacters: 4000,
+            maxMessages: 20,
+          },
+        })
+      if (a.endsWith('/assistant/chat'))
+        return r.fulfill({
+          contentType: 'text/event-stream',
+          body: 'event:token\ndata: {"text":"Готово"}\n\nevent:done\ndata: {"text":"ok"}\n\n',
+        })
+      if (key === 'notifications') {
+        const page = Number(url.searchParams.get('page') || 0)
+        if (page === 1 && !notificationPageFailed) {
+          notificationPageFailed = true
+          return r.fulfill({ status: 503, json: { detail: 'Unavailable' } })
+        }
+        return r.fulfill({
+          json: { items: notices.slice(page * 2, page * 2 + 2), total: notices.length, unread },
+        })
+      }
+      if (key === 'read' && a.includes('/notifications/')) {
+        const item = notices.find((notice) => a.includes('/' + notice.id + '/'))
+        if (item && !item.read) {
+          item.read = true
+          unread--
+        }
+        return r.fulfill({ status: 204 })
       }
       if (a.endsWith('/p2/tasks'))
         return r.fulfill({ json: { items: [], creatable: [], total: 0 } })
@@ -325,6 +369,36 @@ async function check(browser, width) {
         animations: 'disabled',
       })
   }
+  await p.goto(origin + '/assistant')
+  const meter = p.locator('.assistant-context meter')
+  await meter.waitFor()
+  assert.equal(await meter.getAttribute('value'), '0')
+  await p.getByRole('textbox', { name: 'Ваш вопрос' }).fill('а'.repeat(2000))
+  assert.equal(await p.locator('.assistant-context-value').innerText(), '50%')
+  await size('contextHalf')
+  await p.getByRole('button', { name: 'Отправить' }).click()
+  await p.getByText('Готово', { exact: false }).waitFor()
+  await p.getByRole('button', { name: 'Новый чат' }).click()
+  assert.equal(await meter.getAttribute('value'), '0')
+  await p.getByRole('button', { name: /^Уведомления/ }).click()
+  const notificationPanel = p.getByRole('dialog', { name: 'Уведомления' })
+  await notificationPanel.getByText('Уведомление 1', { exact: true }).waitFor()
+  assert.equal(await notificationPanel.locator('.notification-item').count(), 2)
+  await notificationPanel.getByRole('button', { name: 'Показать ещё' }).click()
+  await notificationPanel.getByRole('button', { name: 'Повторить' }).click()
+  await notificationPanel.getByText('Уведомление 4', { exact: true }).waitFor()
+  assert.equal(await notificationPanel.locator('.notification-item').count(), 4)
+  await notificationPanel.getByRole('button', { name: 'Показать ещё' }).click()
+  await notificationPanel.getByText('Уведомление 5', { exact: true }).waitFor()
+  assert.equal(await notificationPanel.locator('.notification-item').count(), 5)
+  assert.equal(await notificationPanel.getByRole('button', { name: 'Показать ещё' }).count(), 0)
+  await notificationPanel
+    .getByRole('button', { name: 'Отметить уведомление прочитанным' })
+    .first()
+    .click()
+  await notificationPanel.getByText('Непрочитанных: 4', { exact: true }).waitFor()
+  await size('notificationPages')
+  await notificationPanel.getByRole('button', { name: 'Закрыть уведомления' }).click()
   await p.goto(origin + '/organization')
   const button = p.getByRole('button', { name: 'Добавить участника' })
   await button.waitFor()

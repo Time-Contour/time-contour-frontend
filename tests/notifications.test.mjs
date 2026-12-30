@@ -18,7 +18,11 @@ const notification = {
   read: false,
 }
 
-const feed = (items, total = items.length, unread = items.filter((item) => !item?.read).length) => ({ items, total, unread })
+const feed = (
+  items,
+  total = items.length,
+  unread = items.filter((item) => !item?.read).length,
+) => ({ items, total, unread })
 
 async function harness(responses) {
   const requests = []
@@ -45,7 +49,12 @@ async function harness(responses) {
     return client
   })
   await module.evaluate()
-  return { load: module.namespace.getNotifications, markRead: module.namespace.markNotificationRead, requests }
+  return {
+    load: module.namespace.getNotifications,
+    markRead: module.namespace.markNotificationRead,
+    merge: module.namespace.mergeNotificationPages,
+    requests,
+  }
 }
 
 test('notifications are requested again every time without a local cache', async () => {
@@ -59,6 +68,18 @@ test('notifications are requested again every time without a local cache', async
   )
 })
 
+test('later notification pages preserve order, deduplicate and never revert read state', async () => {
+  const { merge } = await harness([])
+  const items = merge(
+    [{ ...notification, read: true }],
+    [notification, { ...notification, id: 'notice-2' }],
+  )
+  assert.equal(items.length, 2)
+  assert.equal(items[0].id, 'notice-1')
+  assert.equal(items[0].read, true)
+  assert.equal(items[1].id, 'notice-2')
+})
+
 test('notification contract accepts optional kind and preserves server read status', async () => {
   const h = await harness([
     feed([notification, { ...notification, id: 'notice-2', kind: 'success', read: true }], 21, 20),
@@ -68,7 +89,7 @@ test('notification contract accepts optional kind and preserves server read stat
   assert.equal(data.items[0].read, false)
   assert.equal(data.items[1].read, true)
   assert.equal(h.requests[0].signal, controller.signal)
-  assert.equal(h.requests[0].path, "/api/v1/notifications?page=1")
+  assert.equal(h.requests[0].path, '/api/v1/notifications?page=1')
   assert.equal(data.total, 21)
   assert.equal(data.unread, 20)
 })
@@ -99,8 +120,10 @@ test('request failures and cancellation propagate to the panel loader', async ()
 test('notifications can be marked as read through the authenticated PATCH endpoint', async () => {
   const h = await harness([])
   await h.markRead('notice-1')
-  assert.deepEqual(h.requests, [{
-    path: '/api/v1/notifications/notice-1/read',
-    method: 'PATCH',
-  }])
+  assert.deepEqual(h.requests, [
+    {
+      path: '/api/v1/notifications/notice-1/read',
+      method: 'PATCH',
+    },
+  ])
 })

@@ -11,10 +11,11 @@ const dateFormat = new Intl.DateTimeFormat('ru', {
   minute: '2-digit',
 })
 
-export function NotificationCenter() {
+export function NotificationCenter({ onError }: { onError: (message: string) => void }) {
   const id = useId()
   const [open, setOpen] = useState(false)
-  const { status, items, unread, more, loadMore, load, cancel, markRead } = useNotifications()
+  const { status, items, total, unread, more, loadMore, load, cancel, markRead } =
+    useNotifications()
 
   return (
     <>
@@ -51,7 +52,7 @@ export function NotificationCenter() {
           <div>
             <h2 id={`${id}-title`}>Уведомления</h2>
             <p>
-              {status === 'loading'
+              {status === 'loading' && !items.length
                 ? 'Загружаем уведомления…'
                 : status === 'error'
                   ? 'Не удалось получить уведомления'
@@ -92,7 +93,12 @@ export function NotificationCenter() {
               >
                 <button
                   className="notification-item-action"
-                  onClick={() => !item.read && void markRead(item.id).catch(() => load())}
+                  onClick={() =>
+                    void markRead(item.id).catch(() =>
+                      onError('Не удалось отметить уведомление прочитанным.'),
+                    )
+                  }
+                  disabled={item.read}
                   aria-label={
                     item.read ? 'Уведомление прочитано' : 'Отметить уведомление прочитанным'
                   }
@@ -115,7 +121,10 @@ export function NotificationCenter() {
               </li>
             ))}
             {more && (
-              <li className="tc-load-more">
+              <li className="tc-load-more notification-pagination">
+                <span>
+                  Показано {items.length} из {total}
+                </span>
                 <LoadMoreButton
                   compact
                   loading={status === 'loading'}

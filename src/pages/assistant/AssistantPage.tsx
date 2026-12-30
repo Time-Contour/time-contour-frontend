@@ -10,6 +10,7 @@ import {
 import { Icon } from '../../components/ui/Icon'
 import { useAppLayout } from '../../layouts/useAppLayout'
 import { useGenerationQuota } from '../../hooks/useGenerationQuota'
+import { ContextMeter } from './ContextMeter'
 
 const SCROLL_FOLLOW_THRESHOLD_PX = 48
 
@@ -29,6 +30,13 @@ export function AssistantPage() {
   const input = useRef<HTMLTextAreaElement>(null)
   const follow = useRef(true)
   const busy = exchanges.at(-1)?.state === 'streaming'
+  const history = exchanges
+    .filter((exchange) => exchange.state === 'complete')
+    .flatMap<AssistantTurn>((exchange) => [
+      { role: 'user', content: exchange.question },
+      { role: 'assistant', content: exchange.answer },
+    ])
+  const contextQuestion = busy ? (exchanges.at(-1)?.question ?? '') : prompt.trim()
 
   useLayoutEffect(() => {
     const panel = conversation.current
@@ -47,12 +55,6 @@ export function AssistantPage() {
     event.preventDefault()
     const question = prompt.trim()
     if (!question || controller.current || exhausted) return
-    const history = exchanges
-      .filter((x) => x.state === 'complete')
-      .flatMap<AssistantTurn>((x) => [
-        { role: 'user', content: x.question },
-        { role: 'assistant', content: x.answer },
-      ])
     const active = new AbortController()
     controller.current = active
     follow.current = true
@@ -210,6 +212,7 @@ export function AssistantPage() {
           </button>
         )}
       </form>
+      <ContextMeter history={history} question={contextQuestion} limits={usage} />
     </section>
   )
 }

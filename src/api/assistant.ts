@@ -52,6 +52,20 @@ export function chatContext(
   return turns
 }
 
+/**
+ * Counts the UTF-16 characters in the same bounded context sent to the server.
+ * The provider's token window is not the application's character budget.
+ */
+export function contextUsage(history: AssistantTurn[], question: string, limits: ChatLimits) {
+  const turns = chatContext(history, question, limits)
+  const used = turns.reduce((total, turn) => total + turn.content.length, 0)
+  return {
+    used,
+    maximum: limits.contextMaxCharacters,
+    omittedExchanges: Math.max(0, (history.length - turns.length + 1) / 2),
+  }
+}
+
 export function generationError(cause: unknown) {
   if (cause instanceof HttpError) {
     if (cause.status === 429)

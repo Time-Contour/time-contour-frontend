@@ -23,6 +23,23 @@ export function useGenerationQuota() {
     pending.current = controller
     try {
       const next = await api<Usage>('/api/v1/assistant/usage', controller.signal)
+      if (
+        !next ||
+        !Number.isSafeInteger(next.contextMaxCharacters) ||
+        !Number.isSafeInteger(next.maxMessageCharacters) ||
+        !Number.isSafeInteger(next.maxMessages) ||
+        next.maxMessageCharacters <= 0 ||
+        next.contextMaxCharacters < next.maxMessageCharacters ||
+        next.maxMessages < 1 ||
+        !Number.isSafeInteger(next.limit) ||
+        !Number.isSafeInteger(next.remaining) ||
+        next.limit < 1 ||
+        next.remaining < 0 ||
+        next.remaining > next.limit ||
+        !Number.isFinite(Date.parse(next.resetsAt))
+      ) {
+        throw new Error('Invalid assistant usage')
+      }
       if (!controller.signal.aborted) setUsage(next)
     } catch {
       if (!controller.signal.aborted) {

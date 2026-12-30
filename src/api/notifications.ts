@@ -9,16 +9,34 @@ export type NotificationDto = {
 }
 
 export async function markNotificationRead(notificationId: string): Promise<void> {
-  await apiRequest<void>(`/api/v1/notifications/${encodeURIComponent(notificationId)}/read`, { method: 'PATCH' })
+  await apiRequest<void>(`/api/v1/notifications/${encodeURIComponent(notificationId)}/read`, {
+    method: 'PATCH',
+  })
 }
 
 export type NotificationFeed = { items: NotificationDto[]; total: number; unread: number }
 
+/** Merge offset pages without duplicating notifications; never revert a locally read item. */
+export function mergeNotificationPages(previous: NotificationDto[], next: NotificationDto[]) {
+  const byId = new Map(previous.map((item) => [item.id, item]))
+  for (const item of next) {
+    const existing = byId.get(item.id)
+    byId.set(item.id, existing?.read ? { ...item, read: true } : item)
+  }
+  return [...byId.values()]
+}
+
 export async function getNotifications(page = 0, signal?: AbortSignal): Promise<NotificationFeed> {
   const data = await api<NotificationFeed>('/api/v1/notifications?page=' + page, signal)
   if (
-    !data || !Number.isInteger(data.total) || !Number.isInteger(data.unread) ||
+    !data ||
+    !Number.isSafeInteger(data.total) ||
+    data.total < 0 ||
+    !Number.isSafeInteger(data.unread) ||
+    data.unread < 0 ||
+    data.unread > data.total ||
     !Array.isArray(data.items) ||
+    data.items.length > data.total ||
     !data.items.every(
       (item) =>
         item &&

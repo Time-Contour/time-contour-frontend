@@ -40,7 +40,9 @@ function dedupe<T>(key: string, load: () => Promise<T>): Promise<T> {
 }
 
 export function getProjects(userId: string, page = 0): Promise<PageResult<ProjectView>> {
-  return dedupe(`projects:${userId}:${page}`, () => apiRequest<PageResult<ProjectView>>('/api/v1/projects?page=' + page))
+  return dedupe(`projects:${userId}:${page}`, () =>
+    apiRequest<PageResult<ProjectView>>('/api/v1/projects?page=' + page),
+  )
 }
 export function getProject(id: string): Promise<ProjectView> {
   return apiRequest<ProjectView>('/api/v1/projects/' + encodeURIComponent(id))

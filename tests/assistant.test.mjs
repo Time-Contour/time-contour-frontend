@@ -80,6 +80,27 @@ test('only completed nonempty exchanges fit the server limits', async () => {
   assert.equal(small.length, 1)
 })
 
+test('context meter uses the outgoing request budget, not full displayed history', async () => {
+  const { chatContext, contextUsage } = await harness()
+  const limits = { contextMaxCharacters: 4000, maxMessageCharacters: 4000, maxMessages: 20 }
+  const history = [
+    { role: 'user', content: 'a'.repeat(1000) },
+    { role: 'assistant', content: 'b'.repeat(3000) },
+    { role: 'user', content: 'Здравствуйте' },
+    { role: 'assistant', content: 'Ответ' },
+  ]
+  const question = 'Новый вопрос 🚀'
+  const context = contextUsage(history, question, limits)
+  assert.equal(
+    context.used,
+    chatContext(history, question, limits).reduce((n, t) => n + t.content.length, 0),
+  )
+  assert.equal(context.maximum, 4000)
+  assert.equal(context.omittedExchanges, 1)
+  assert.equal(contextUsage([], '', limits).used, 0)
+  assert.equal(contextUsage([], 'x'.repeat(4000), limits).used, 4000)
+})
+
 test('SSE keeps standalone spaces, indentation, newlines and Cyrillic', async () => {
   const pieces = ['План', ' ', 'работ\n', '  «Этап»']
   const events = pieces.map(

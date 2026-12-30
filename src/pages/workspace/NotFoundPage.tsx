@@ -7,7 +7,9 @@ export function NotFoundPage() {
       <Icon name="info" size={32} />
       <h2>Страница не найдена</h2>
       <p>Проверьте адрес или вернитесь к обзору проекта.</p>
-      <Link className="button" to="/home">На главную</Link>
+      <Link className="button" to="/home">
+        На главную
+      </Link>
     </section>
   )
 }
