@@ -18,18 +18,23 @@ const notification = {
   read: false,
 }
 
+const feed = (items, total = items.length, unread = items.filter((item) => !item?.read).length) => ({ items, total, unread })
+
 async function harness(responses) {
   const requests = []
   const context = vm.createContext({ Date })
   const client = new vm.SyntheticModule(
-    ['api'],
+    ['api', 'apiRequest'],
     function () {
       this.setExport('api', async (path, signal) => {
         if (signal?.aborted) throw signal.reason
-        requests.push({ path, signal })
+        requests.push({ path, signal, method: 'GET' })
         const response = responses.shift()
         if (response instanceof Error) throw response
         return response
+      })
+      this.setExport('apiRequest', async (path, options) => {
+        requests.push({ path, method: options?.method || 'GET' })
       })
     },
     { context },
@@ -40,38 +45,41 @@ async function harness(responses) {
     return client
   })
   await module.evaluate()
-  return { load: module.namespace.getNotifications, requests }
+  return { load: module.namespace.getNotifications, markRead: module.namespace.markNotificationRead, requests }
 }
 
 test('notifications are requested again every time without a local cache', async () => {
-  const h = await harness([[notification], []])
-  assert.equal((await h.load()).length, 1)
-  assert.equal((await h.load()).length, 0)
+  const h = await harness([feed([notification], 21, 21), feed([])])
+  assert.equal((await h.load()).items.length, 1)
+  assert.equal((await h.load()).items.length, 0)
   assert.equal(h.requests.length, 2)
   assert.equal(
-    h.requests.every((request) => request.path === '/api/v1/notifications'),
+    h.requests.every((request) => request.path === '/api/v1/notifications?page=0'),
     true,
   )
 })
 
 test('notification contract accepts optional kind and preserves server read status', async () => {
   const h = await harness([
-    [notification, { ...notification, id: 'notice-2', kind: 'success', read: true }],
+    feed([notification, { ...notification, id: 'notice-2', kind: 'success', read: true }], 21, 20),
   ])
   const controller = new AbortController()
-  const data = await h.load(controller.signal)
-  assert.equal(data[0].read, false)
-  assert.equal(data[1].read, true)
+  const data = await h.load(1, controller.signal)
+  assert.equal(data.items[0].read, false)
+  assert.equal(data.items[1].read, true)
   assert.equal(h.requests[0].signal, controller.signal)
+  assert.equal(h.requests[0].path, "/api/v1/notifications?page=1")
+  assert.equal(data.total, 21)
+  assert.equal(data.unread, 20)
 })
 
 test('malformed notification payloads fail instead of appearing as an empty list', async () => {
   for (const payload of [
     { message: 'wrong shape' },
-    [null],
-    [{ ...notification, createdAt: 'invalid' }],
-    [{ ...notification, read: 'false' }],
-    [{ ...notification, kind: 'unexpected' }],
+    feed([null]),
+    feed([{ ...notification, createdAt: 'invalid' }]),
+    feed([{ ...notification, read: 'false' }]),
+    feed([{ ...notification, kind: 'unexpected' }]),
   ]) {
     const h = await harness([payload])
     await assert.rejects(h.load(), /ответ сервера/)
@@ -84,6 +92,15 @@ test('request failures and cancellation propagate to the panel loader', async ()
   await assert.rejects(h.load(), (error) => error === failure)
   const controller = new AbortController()
   controller.abort()
-  await assert.rejects(h.load(controller.signal), (error) => error === controller.signal.reason)
+  await assert.rejects(h.load(1, controller.signal), (error) => error === controller.signal.reason)
   assert.equal(h.requests.length, 1)
+})
+
+test('notifications can be marked as read through the authenticated PATCH endpoint', async () => {
+  const h = await harness([])
+  await h.markRead('notice-1')
+  assert.deepEqual(h.requests, [{
+    path: '/api/v1/notifications/notice-1/read',
+    method: 'PATCH',
+  }])
 })

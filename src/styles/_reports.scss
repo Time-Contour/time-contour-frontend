@@ -1,0 +1,184 @@
+.tc .analysis-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: var(--surface-raised);
+  color: var(--secondary);
+  font-size: var(--font-caption);
+  font-weight: 600;
+  line-height: 1.4;
+  svg {
+    flex: 0 0 auto;
+  }
+  b {
+    font-variant-numeric: tabular-nums;
+  }
+  &[data-status='ANALYZED'] {
+    color: var(--brand-green);
+    background: var(--icon-green-bg);
+  }
+  &[data-status='FAILED'] {
+    color: var(--danger);
+    background: var(--danger-bg);
+  }
+  &[data-status='RETRY'] {
+    color: var(--warning);
+    background: color-mix(in srgb, var(--warning) 12%, transparent);
+  }
+}
+.tc .risk-summary {
+  display: grid;
+  gap: 14px;
+  padding: 18px 22px;
+}
+.tc .risk-summary-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.tc .risk-summary-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tc .risk-stale-note {
+  display: flex;
+  gap: 8px;
+  align-items: start;
+  color: var(--muted);
+  font-size: var(--font-caption);
+}
+.tc .risk-stale-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.tc .report-list {
+  gap: 0;
+}
+.tc .report-list-heading,
+.tc .report-list-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(140px, 0.6fr) auto;
+  gap: 16px;
+  align-items: center;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+}
+.tc .report-list-heading {
+  color: var(--muted);
+  font-size: var(--font-caption);
+  padding: 22px 0 9px;
+}
+.tc .report-list-row:last-of-type {
+  border-bottom: 0;
+}
+.tc .report-list-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.tc .report-date-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  height: 42px;
+  border-radius: 11px;
+  color: var(--secondary);
+  background: var(--surface-raised);
+}
+.tc button.tc-action {
+  font: inherit;
+  cursor: pointer;
+}
+.tc .report-detail-heading {
+  display: grid;
+  align-items: start;
+  gap: 6px;
+}
+.tc .report-detail-heading .analysis-status {
+  margin-top: 4px;
+}
+.tc .report-description {
+  padding-block: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tc .report-selected-tasks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tc .report-selected-task {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 6px 10px;
+  background: var(--icon-green-bg);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.tc .report-selected-task svg {
+  flex-shrink: 0;
+}
+.tc .report-task-option[aria-pressed='true'] {
+  background: var(--icon-green-bg);
+  border-color: var(--brand-green);
+}
+.tc .task-link-picker summary {
+  list-style: none;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-inset);
+}
+.tc .task-link-picker summary::after {
+  content: '';
+  float: right;
+  width: 7px;
+  height: 7px;
+  margin: 7px 3px 0 8px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
+.tc .task-link-picker[open] summary::after {
+  transform: rotate(225deg);
+  margin-top: 11px;
+}
+.tc .task-link-picker .candidate-results {
+  margin-top: 8px;
+}
+@media (max-width: 600px) {
+  .tc .risk-summary {
+    padding: 14px;
+    gap: 10px;
+  }
+  .tc .report-list-heading {
+    display: none;
+  }
+  .tc .report-list-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 15px 0;
+  }
+  .tc .report-list-title {
+    grid-column: 1 / -1;
+  }
+  .tc .report-date-icon {
+    flex-basis: 36px;
+    height: 36px;
+  }
+  .tc .report-list-row .tc-action {
+    justify-self: end;
+  }
+}

@@ -1,12 +1,14 @@
 export const navigation = [
-  { path: '/home', label: 'Главная', icon: 'home' },
-  { path: '/works', label: 'Работы', icon: 'works' },
-  { path: '/departments', label: 'Отделы', icon: 'users' },
-  { path: '/risks', label: 'Риски', icon: 'risk' },
-  { path: '/reports', label: 'Отчёты', icon: 'chart' },
+  { path: '/home', label: 'Обзор', icon: 'home' },
+  { path: '/tasks', label: 'Задачи', icon: 'works' },
+  { path: '/risks', label: 'AI-риски', icon: 'risk' },
+  { path: '/reports', label: 'Отчёты', icon: 'file-text' },
+  { path: '/organization', label: 'Структура проекта', icon: 'users' },
+  { path: '/assistant', label: 'AI-ассистент', icon: 'sparkles' },
 ] as const
+
 export function pageTitle(pathname: string): string {
-  return pathname === '/profile'
-    ? 'Личный кабинет'
-    : navigation.find((item) => item.path === pathname)?.label || 'Страница не найдена'
+  if (pathname === '/profile') return 'Личный кабинет'
+  if (pathname.startsWith('/tasks/')) return 'Карточка задачи'
+  return navigation.find((item) => item.path === pathname)?.label || 'Страница не найдена'
 }

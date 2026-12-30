@@ -36,6 +36,7 @@ export function ProfilePage() {
               : editing === 'UPDATE_EMAIL'
                 ? 'Электронная почта изменена.'
                 : 'Профиль обновлён.',
+            'success',
           )
         }}
         failed={() =>

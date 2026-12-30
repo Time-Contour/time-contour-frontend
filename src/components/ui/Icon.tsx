@@ -19,6 +19,9 @@ import {
   Mail,
   Menu,
   Moon,
+  Plus,
+  Sparkles,
+  FileText,
   RotateCw,
   Settings2,
   ShieldCheck,
@@ -56,6 +59,10 @@ const icons = {
   moon: Moon,
   refresh: RotateCw,
   info: Info,
+  alert: CircleAlert,
+  plus: Plus,
+  sparkles: Sparkles,
+  'file-text': FileText,
 } as const
 
 export type IconName = keyof typeof icons

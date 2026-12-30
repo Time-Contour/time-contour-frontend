@@ -1,4 +1,4 @@
-import { api } from './client'
+import { api, apiRequest } from './client'
 
 export type NotificationDto = {
   id: string
@@ -8,11 +8,18 @@ export type NotificationDto = {
   kind?: 'info' | 'success' | 'error'
 }
 
-export async function getNotifications(signal?: AbortSignal): Promise<NotificationDto[]> {
-  const data = await api<unknown>('/api/v1/notifications', signal)
+export async function markNotificationRead(notificationId: string): Promise<void> {
+  await apiRequest<void>(`/api/v1/notifications/${encodeURIComponent(notificationId)}/read`, { method: 'PATCH' })
+}
+
+export type NotificationFeed = { items: NotificationDto[]; total: number; unread: number }
+
+export async function getNotifications(page = 0, signal?: AbortSignal): Promise<NotificationFeed> {
+  const data = await api<NotificationFeed>('/api/v1/notifications?page=' + page, signal)
   if (
-    !Array.isArray(data) ||
-    !data.every(
+    !data || !Number.isInteger(data.total) || !Number.isInteger(data.unread) ||
+    !Array.isArray(data.items) ||
+    !data.items.every(
       (item) =>
         item &&
         typeof item.id === 'string' &&

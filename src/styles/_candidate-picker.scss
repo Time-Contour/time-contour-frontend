@@ -1,0 +1,195 @@
+// Person search is a list of native buttons, not a browser select.
+.tc .candidate-picker {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.tc .candidate-search {
+  position: relative;
+  display: block;
+  svg {
+    position: absolute;
+    inset-inline-start: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+  }
+  input {
+    padding-inline-start: 40px;
+  }
+}
+.tc .candidate-results {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: min(320px, 42dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-inset);
+}
+.tc .candidate-row {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  flex: 0 0 auto;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--text);
+  background: transparent;
+  text-align: start;
+  line-height: 1.4;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease;
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+  &:disabled {
+    grid-template-columns: 38px minmax(0, 1fr);
+    opacity: 1;
+    cursor: not-allowed;
+    color: var(--secondary);
+    background: var(--surface-inset);
+  }
+  &:active:not(:disabled) {
+    background: var(--accent-soft);
+    border-color: var(--line);
+  }
+}
+.tc .candidate-avatar {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--surface-raised);
+  color: var(--secondary);
+  font-size: var(--font-small);
+  font-weight: 650;
+}
+.tc .candidate-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  strong {
+    font-size: var(--font-body);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+}
+.tc .candidate-identity {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.tc .candidate-email {
+  font-size: var(--font-caption);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.tc .candidate-badge {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  color: var(--danger);
+  background: var(--danger-bg);
+  font-weight: 600;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+.tc .candidate-arrow {
+  color: var(--muted);
+  justify-self: end;
+  transition: transform 160ms var(--ease-out);
+}
+.tc .candidate-check {
+  color: var(--brand-green);
+  justify-self: end;
+}
+.tc .candidate-selected {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 5px;
+  border: 1px solid var(--brand-green);
+  border-radius: 14px;
+  background: var(--icon-green-bg);
+  .candidate-row {
+    grid-template-columns: 38px minmax(0, 1fr) 19px;
+  }
+  .button {
+    margin-inline-end: 4px;
+  }
+}
+.tc .candidate-empty {
+  padding: 12px 4px;
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+.tc .candidate-picker .tc-load-more {
+  padding-top: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tc button.candidate-row:hover:not(:disabled) {
+    background: var(--accent-soft);
+    border-color: var(--line);
+    .candidate-arrow {
+      color: var(--text);
+      transform: translateX(2px);
+    }
+  }
+}
+@media (max-width: 600px) {
+  .tc .candidate-results {
+    max-height: min(290px, 42dvh);
+  }
+  .tc .candidate-row {
+    grid-template-columns: 32px minmax(0, 1fr) 16px;
+    gap: 9px;
+    padding: 9px 7px;
+    &:disabled {
+      grid-template-columns: 32px minmax(0, 1fr);
+    }
+  }
+  .tc .candidate-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    font-size: var(--font-caption);
+  }
+  .tc .candidate-selected {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    .candidate-row {
+      grid-template-columns: 32px minmax(0, 1fr) 19px;
+    }
+    .button {
+      margin: 0 4px 4px;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tc button.candidate-row:hover:not(:disabled) .candidate-arrow {
+    transform: none;
+  }
+}
+
+@media (max-height: 650px) {
+  .tc .candidate-results {
+    max-height: max(120px, min(42dvh, calc(90dvh - 310px)));
+  }
+}

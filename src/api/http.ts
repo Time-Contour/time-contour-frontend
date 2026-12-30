@@ -1,7 +1,19 @@
-export const apiOrigin = (import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(
-  /\/$/,
-  '',
+const DEFAULT_HTTP_REQUEST_TIMEOUT_MS = 25_000
+const HTTP_REQUEST_TIMEOUT_MS = Number(
+  import.meta.env.VITE_HTTP_TIMEOUT_MS ?? DEFAULT_HTTP_REQUEST_TIMEOUT_MS,
 )
+
+if (!Number.isSafeInteger(HTTP_REQUEST_TIMEOUT_MS) || HTTP_REQUEST_TIMEOUT_MS <= 0) {
+  throw new Error('VITE_HTTP_TIMEOUT_MS must be a positive integer')
+}
+
+const configuredApiOrigin = import.meta.env.VITE_API_URL?.trim()
+
+// Local development may use a separate backend. Production defaults to the same
+// origin so deployments behind a reverse proxy do not accidentally call localhost.
+export const apiOrigin = (
+  configuredApiOrigin || (import.meta.env.DEV ? 'http://localhost:8080' : '')
+).replace(/\/$/, '')
 export class HttpError extends Error {
   status: number
   constructor(status: number, message: string) {
@@ -17,7 +29,9 @@ export async function request<T>(
   if (!path.startsWith('/api/')) throw new Error('Некорректный адрес API.')
   const response = await fetch(apiOrigin + path, {
     method: options.method || 'GET',
-    signal: options.signal,
+    signal: options.signal
+      ? AbortSignal.any([options.signal, AbortSignal.timeout(HTTP_REQUEST_TIMEOUT_MS)])
+      : AbortSignal.timeout(HTTP_REQUEST_TIMEOUT_MS),
     headers: {
       Accept: 'application/json',
       ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }),
@@ -30,14 +44,22 @@ export async function request<T>(
     const problem = await response.json().catch(() => null)
     throw new HttpError(
       response.status,
-      typeof problem?.detail === 'string'
-        ? problem.detail
-        : response.status === 401
-          ? 'Сессия завершена. Войдите снова.'
-          : response.status === 403
-            ? 'Недостаточно прав для этого действия.'
-            : 'Не удалось выполнить запрос. Попробуйте ещё раз.',
+      response.status >= 500
+        ? 'Непредвиденная ошибка. Попробуйте ещё раз.'
+        : typeof problem?.detail === 'string'
+          ? problem.detail
+          : response.status === 401
+            ? 'Сессия завершена. Войдите снова.'
+            : response.status === 403
+              ? 'Недостаточно прав для этого действия.'
+              : 'Не удалось выполнить запрос. Попробуйте ещё раз.',
     )
   }
-  return response.status === 204 ? (undefined as T) : (response.json() as Promise<T>)
+  if (response.status === 204) return undefined as T
+  // A successful creation may return a JSON ID or an empty body.
+  if (response.status === 201) {
+    const body = await response.text()
+    return body ? (JSON.parse(body) as T) : (undefined as T)
+  }
+  return response.json() as Promise<T>
 }

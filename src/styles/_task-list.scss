@@ -1,0 +1,395 @@
+.tc {
+  .tc-action,
+  .tc-related {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 44px;
+    width: fit-content;
+    max-width: 100%;
+    padding: 9px 15px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--text);
+    font-size: var(--font-small);
+    font-weight: 550;
+    transition:
+      background 150ms ease-out,
+      border-color 150ms ease-out;
+    svg {
+      color: var(--brand-green);
+      transition: transform 170ms var(--ease-out);
+    }
+    &:hover {
+      text-decoration: none;
+      background: var(--accent-soft);
+      border-color: var(--brand-green);
+    }
+    &:active {
+      background: var(--icon-green-bg);
+    }
+  }
+  .tc-action:not(.tc-back):hover svg:last-child,
+  .tc-related:hover svg:last-child {
+    transform: translateX(2px);
+  }
+  .tc-back:hover svg {
+    transform: translateX(-2px);
+  }
+  .tc-action {
+    border-radius: 999px;
+  }
+  .tc-back {
+    justify-self: start;
+  }
+  .tc-shortcuts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .tc-shortcuts span {
+    color: var(--brand-green);
+    font-variant-numeric: tabular-nums;
+  }
+  .tc-related {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 14px;
+    flex: 1 1 270px;
+    min-height: 54px;
+    font-size: var(--font-body);
+    width: 100%;
+    padding: 12px 15px;
+  }
+  details .tc-related {
+    margin-block: 8px;
+  }
+  .tc-code {
+    color: var(--muted);
+    font: 500 var(--font-caption)/1.4 var(--mono);
+    letter-spacing: 0.015em;
+  }
+  .tc-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    font-size: var(--font-caption);
+    font-weight: 600;
+    line-height: 1.35;
+    padding: 6px 10px;
+    border-radius: 9px;
+    color: var(--secondary);
+    background: var(--accent-soft);
+    &[data-status='BLOCKED'] {
+      color: var(--danger);
+      background: var(--danger-bg);
+    }
+    &[data-status='RESOLVED'],
+    &[data-status='ACCEPTED'],
+    &[data-status='COMPLETED'] {
+      color: var(--icon-green);
+      background: var(--icon-green-bg);
+    }
+    &[data-status='ACKNOWLEDGED'],
+    &[data-status='ON_REVIEW'],
+    &[data-status='IN_REVIEW'] {
+      color: var(--icon-amber);
+      background: var(--icon-amber-bg);
+    }
+    &[data-status='IN_PROGRESS'],
+    &[data-status='READY'] {
+      color: var(--icon-blue);
+      background: var(--icon-blue-bg);
+    }
+  }
+  .tc-forecast {
+    gap: 12px;
+  }
+  .tc-forecast h2 {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .tc-forecast h2 svg {
+    color: var(--brand-green);
+  }
+  .tc-forecast strong {
+    flex: 1 1 260px;
+  }
+  article[data-selected='true'] {
+    border-color: var(--brand-green);
+  }
+  .tc-row.tc-assign {
+    align-items: end;
+    justify-content: start;
+  }
+  .tc-assign label {
+    max-width: 36rem;
+  }
+  .tc-row:empty {
+    display: none;
+  }
+}
+.tc-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.tc-list {
+  container-type: inline-size;
+  table {
+    width: 100%;
+    border-spacing: 0;
+    text-align: left;
+    table-layout: fixed;
+  }
+  th,
+  td {
+    padding: 17px 12px;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--line);
+  }
+  :is(th, td):first-child {
+    padding-left: 0;
+  }
+  :is(th, td):last-child {
+    padding-right: 0;
+  }
+  tbody tr:last-child > * {
+    border: 0;
+    padding-bottom: 0;
+  }
+  thead th {
+    padding-block: 10px;
+    font-size: var(--font-caption);
+    color: var(--muted);
+    font-weight: 550;
+  }
+  thead th:nth-child(2) {
+    width: 11.5rem;
+  }
+  thead th:nth-last-child(3):not(:nth-child(2)) {
+    width: 19%;
+  }
+  thead th:nth-last-child(2) {
+    width: 10rem;
+  }
+  thead th:last-child {
+    width: 8.5rem;
+  }
+  tbody th {
+    font-weight: 400;
+  }
+  tbody th strong {
+    font-weight: 600;
+    display: block;
+    margin-top: 3px;
+    line-height: 1.4;
+  }
+  .tc-compact {
+    margin-top: 12px;
+  }
+  small {
+    font-size: var(--font-caption);
+  }
+  td {
+    font-size: var(--font-small);
+  }
+  .tc-go {
+    text-align: right;
+  }
+  .tc-due time,
+  .tc-assignee span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tc-due time {
+    font-variant-numeric: tabular-nums;
+  }
+  .tc-assignee svg,
+  .tc-due svg {
+    color: var(--muted);
+    display: none;
+  }
+  .tc-volume {
+    margin-top: 6px;
+  }
+  progress {
+    display: block;
+    appearance: none;
+    border: 0;
+    border-radius: 10px;
+    overflow: hidden;
+    width: 100%;
+    height: 5px;
+    margin-bottom: 5px;
+    background: var(--accent-soft);
+  }
+  progress::-webkit-progress-bar {
+    background: transparent;
+  }
+  progress::-webkit-progress-value {
+    background: var(--brand-green);
+    border-radius: 10px;
+  }
+  progress::-moz-progress-bar {
+    background: var(--brand-green);
+  }
+  @container (max-width: 55rem) {
+    table,
+    tbody {
+      display: block;
+    }
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    tbody tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: 'name name' 'person person' 'due due' 'state go';
+      gap: 7px 12px;
+      align-items: center;
+      border-top: 1px solid var(--line);
+      padding-block: 15px;
+    }
+    .tc-compact tr {
+      grid-template-areas: 'name name' 'due due' 'state go';
+    }
+    tbody tr:last-child {
+      padding-bottom: 0;
+    }
+    th,
+    td {
+      padding: 0;
+      border: none;
+    }
+    th {
+      grid-area: name;
+    }
+    .tc-state {
+      grid-area: state;
+    }
+    .tc-assignee {
+      grid-area: person;
+      color: var(--secondary);
+    }
+    .tc-assignee svg,
+    .tc-due svg {
+      display: block;
+    }
+    .tc-due {
+      grid-area: due;
+      color: var(--secondary);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 16px;
+    }
+    .tc-volume {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      margin: 0;
+      gap: 6px;
+    }
+    progress {
+      width: 58px;
+      margin: 0;
+    }
+    .tc-go {
+      grid-area: go;
+    }
+    .tc-go .tc-action {
+      padding-inline: 11px;
+      gap: 7px;
+    }
+  }
+  @container (min-width:34rem) and (max-width:55rem) {
+    tbody tr,
+    .tc-compact tr {
+      grid-template-areas: 'name state' 'person go' 'due go';
+      grid-template-columns: 1fr minmax(10rem, auto);
+    }
+    .tc-compact tr {
+      grid-template-areas: 'name state' 'due go';
+    }
+    .tc-state {
+      text-align: right;
+    }
+  }
+  @container (max-width:17rem) {
+    tbody tr,
+    .tc-compact tr {
+      grid-template-columns: 1fr;
+      grid-template-areas: 'name' 'person' 'due' 'state' 'go';
+    }
+    .tc-go .tc-action {
+      width: 100%;
+    }
+  }
+}
+@media (max-width: 600px) {
+  .tc-stack,
+  .tc-card {
+    gap: 14px;
+  }
+  .tc .tc-grid.tc-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .tc .tc-filters select {
+    padding-inline: 9px;
+    gap: 6px;
+  }
+  .tc .tc-card .tc-grid:not(form) {
+    gap: 10px;
+  }
+  .tc .tc-row.tc-assign label {
+    max-width: none;
+  }
+  .tc .tc-project-description summary {
+    color: var(--secondary);
+    font-size: var(--font-small);
+  }
+  .tc .tc-shortcuts a {
+    min-height: 44px;
+  }
+  .tc .tc-shortcuts {
+    margin: 0;
+  }
+  .tc .tc-shortcuts a {
+    padding-inline: 11px;
+    gap: 7px;
+  }
+  .tc .tc-related {
+    gap: 10px;
+    padding: 10px 12px;
+  }
+  .tc .tc-forecast .tc-action {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tc :is(.tc-action, .tc-related) {
+    &,
+    svg {
+      transition: none;
+    }
+    &:hover svg {
+      transform: none !important;
+    }
+  }
+}

@@ -32,6 +32,7 @@ async function harness({ stored, responses = [], storageBlocked = false } = {}) 
   const key = 'time-contour:access-token'
   if (stored) values.set(key, stored)
   const context = vm.createContext({
+    AbortSignal,
     Date,
     atob,
     URL,
@@ -72,6 +73,7 @@ async function harness({ stored, responses = [], storageBlocked = false } = {}) 
         status: next.status,
         ok: next.status >= 200 && next.status < 300,
         json: async () => next.body,
+        text: async () => JSON.stringify(next.body) ?? '',
       }
     },
   })
@@ -81,7 +83,7 @@ async function harness({ stored, responses = [], storageBlocked = false } = {}) 
       new vm.SourceTextModule(text, {
         context,
         initializeImportMeta(meta) {
-          meta.env = {}
+          meta.env = { DEV: true }
         },
       }),
     ]),
@@ -288,4 +290,18 @@ test('profile failures can retry and logout discards cached profile', async () =
   await h.auth.login('user@example.test', 'password')
   await h.users.getCurrentUser()
   assert.equal(h.requests.length, 5)
+})
+
+test('created memberships can have no response body while created works return JSON', async () => {
+  const h = await harness({
+    responses: [
+      { status: 200, body: { accessToken: token() } },
+      { status: 201 },
+      { status: 201, body: { id: 'work' } },
+    ],
+  })
+  await h.auth.login('user@example.test', 'correct-password')
+  const options = { method: 'POST' }
+  assert.equal(await h.api.apiRequest('/api/v1/projects/p/members', options), undefined)
+  assert.equal((await h.api.apiRequest('/api/v1/projects/p/works', options)).id, 'work')
 })

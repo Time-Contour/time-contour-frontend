@@ -5,7 +5,14 @@ import { AppLayout } from '../layouts/AppLayout'
 import { HomePage } from '../pages/home/HomePage'
 import { LoginPage } from '../pages/login/LoginPage'
 import { ProfilePage } from '../pages/profile/ProfilePage'
-import { WorkspacePage } from '../pages/workspace/WorkspacePage'
+import { TasksPage } from '../pages/tasks/TasksPage'
+import { TaskPage } from '../pages/tasks/TaskPage'
+import { OrganizationPage } from '../pages/projects/OrganizationPage'
+import { RisksPage } from '../pages/risks/RisksPage'
+import { ReportsPage } from '../pages/reports/ReportsPage'
+import { AssistantPage } from '../pages/assistant/AssistantPage'
+import { NotFoundPage } from '../pages/workspace/NotFoundPage'
+
 export default function App() {
   const session = useAuth()
   if (session.status === 'loading') return <LoadingScreen />
@@ -22,11 +29,15 @@ export default function App() {
         <Route index element={<Navigate to="/home" replace />} />
         <Route path="home" element={<HomePage />} />
         <Route path="profile" element={<ProfilePage />} />
-        <Route path="works" element={<WorkspacePage />} />
-        <Route path="departments" element={<WorkspacePage />} />
-        <Route path="risks" element={<WorkspacePage />} />
-        <Route path="reports" element={<WorkspacePage />} />
-        <Route path="*" element={<WorkspacePage />} />
+        <Route path="tasks" element={<TasksPage />} />
+        <Route path="tasks/:taskId" element={<TaskPage />} />
+        <Route path="organization" element={<OrganizationPage />} />
+        <Route path="risks" element={<RisksPage />} />
+        <Route path="reports" element={<ReportsPage />} />
+        <Route path="works" element={<Navigate to="/tasks" replace />} />
+        <Route path="departments" element={<Navigate to="/tasks" replace />} />
+        <Route path="assistant" element={<AssistantPage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
   )

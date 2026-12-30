@@ -1,0 +1,314 @@
+/* Construction workspace */
+.project-context-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: -4px 0 22px;
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+.project-context-bar label {
+  font-weight: 600;
+  color: var(--secondary);
+}
+.project-context-bar select {
+  min-width: min(260px, 100%);
+  max-width: 100%;
+  min-height: 38px;
+  padding: 7px 34px 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--text);
+  background: var(--surface);
+}
+.project-role,
+.source-tag,
+.table-count {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  background: var(--surface-inset);
+  font-size: 12px;
+}
+
+.empty-section {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  padding: var(--space-card);
+  text-align: center;
+}
+.tc {
+  min-width: 0;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  * {
+    min-width: 0;
+  }
+  small {
+    display: block;
+    color: var(--muted);
+    font-size: var(--font-small);
+  }
+  h2 {
+    font-size: clamp(1.125rem, 2.4vw, 1.42rem);
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+  }
+  p {
+    white-space: pre-wrap;
+    color: var(--secondary);
+  }
+  a {
+    display: block;
+    color: var(--brand-green);
+    font-weight: 550;
+    padding-block: 9px;
+    text-decoration: none;
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+  label {
+    display: grid;
+    gap: 5px;
+    font-size: var(--font-small);
+    color: var(--secondary);
+  }
+  input:not([type='checkbox']),
+  textarea,
+  select {
+    width: 100%;
+    max-width: 100%;
+    min-height: 44px;
+    border: 1px solid var(--control-border);
+    border-radius: 11px;
+    background: var(--surface-inset);
+    color: var(--text);
+    font: inherit;
+    font-size: 1rem;
+    padding: 9px 12px;
+  }
+  textarea {
+    resize: vertical;
+    min-height: 86px;
+  }
+  .tc-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    cursor: pointer;
+  }
+  .tc-check input {
+    width: 20px;
+    height: 20px;
+  }
+  .button {
+    min-height: 44px;
+    max-width: 100%;
+    white-space: normal;
+    line-height: 1.35;
+  }
+  .tc-error {
+    color: var(--danger);
+  }
+  .tc-warning {
+    color: var(--warning);
+  }
+  .tc-level {
+    font-size: var(--font-small);
+    font-weight: 600;
+  }
+  .HIGH,
+  .CRITICAL {
+    color: var(--danger);
+  }
+  .MEDIUM {
+    color: var(--warning);
+  }
+  form {
+    display: grid;
+    gap: 16px;
+  }
+  summary {
+    min-height: 44px;
+    cursor: pointer;
+    padding: 9px 0;
+    font-weight: 600;
+  }
+  details[open] > :not(summary) {
+    animation: tc-appear 0.19s var(--ease-out);
+  }
+  details[open] > summary {
+    margin-bottom: 8px;
+  }
+  ul {
+    padding-inline-start: 20px;
+  }
+  progress {
+    accent-color: var(--brand-green);
+    max-width: 100%;
+  }
+  .tc-grid {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+    align-items: end;
+  }
+  .tc-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .tc-row > input,
+  .tc-row > label {
+    flex: 1 1 235px;
+  }
+  .tc-note,
+  .tc-dept {
+    border-top: 1px solid var(--line);
+    padding-block: 12px;
+  }
+  .tc-person {
+    display: inline-flex;
+    vertical-align: middle;
+    align-items: center;
+    gap: 12px;
+    max-width: calc(100% - 24px);
+  }
+  .tc-person .avatar {
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+  }
+  .tc-person strong {
+    font-weight: 600;
+  }
+  .tc-branch {
+    margin: 12px 0 0;
+    padding-inline-start: clamp(10px, 2vw, 24px);
+    border-inline-start: 1px solid var(--line);
+  }
+  .tc-dept > summary {
+    font-size: 1.06rem;
+  }
+  .tc-results {
+    max-height: 230px;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .tc-results button,
+  .tc-choice {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 10px;
+    border-bottom: 1px solid var(--line);
+    color: var(--text);
+    background: transparent;
+  }
+  .tc-results button:hover,
+  .tc-choice:hover,
+  .tc-choice[aria-pressed='true'] {
+    background: var(--accent-soft);
+  }
+  .tc-results button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .tc-card:has(.tc-branch, .tc-dept) > .tc-no-result {
+    display: none;
+  }
+  :focus-visible {
+    outline: 2px solid var(--brand-green);
+    outline-offset: 2px;
+  }
+}
+.tc-stack,
+.tc-card {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.tc-card {
+  padding: clamp(16px, 3vw, 30px);
+}
+.tc-modal {
+  margin: auto;
+  padding: clamp(16px, 4vw, 32px);
+  width: min(590px, calc(100% - 24px));
+  max-width: 100%;
+  max-height: 90dvh;
+  overflow: auto;
+  background: var(--shell);
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  overscroll-behavior: contain;
+}
+.tc-modal[open] {
+  animation: tc-appear 0.19s var(--ease-out);
+}
+.tc-modal::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+.tc-modal > .tc-row {
+  margin-bottom: 18px;
+}
+@keyframes tc-appear {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 600px) {
+  .tc .tc-row > .button {
+    flex: auto;
+  }
+  .tc .tc-person .avatar {
+    display: none;
+  }
+  .tc .tc-branch .tc-branch {
+    padding-inline-start: 9px;
+  }
+  .project-context-bar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 6px 12px;
+  }
+  .project-context-bar .project-role {
+    grid-column: 2;
+    justify-self: start;
+    background: none;
+    border: 0;
+    padding: 0;
+    min-height: auto;
+  }
+  .project-context-bar select {
+    width: 100%;
+    min-width: 0;
+    flex: 1;
+    min-height: 44px;
+  }
+  .workspace-context {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tc-modal[open],
+  .tc details[open] > :not(summary) {
+    animation: none;
+  }
+}

@@ -9,6 +9,7 @@ export type UserProfile = {
   firstName: string | null
   lastName: string | null
   createdAt: string
+  roleNames?: string[]
 }
 
 export async function getCurrentUser() {

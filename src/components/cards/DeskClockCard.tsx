@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Icon } from '../ui/Icon'
 
+const CLOCK_REFRESH_INTERVAL_MS = 30000
+
 // Layout adapted from KSAplay / mean-dolphin-87; the card shows actual local time, not sample weather.
 export function DeskClockCard() {
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 30000)
+    const timer = window.setInterval(() => setNow(new Date()), CLOCK_REFRESH_INTERVAL_MS)
     return () => window.clearInterval(timer)
   }, [])
   const date = new Intl.DateTimeFormat('ru', {

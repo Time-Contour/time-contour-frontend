@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { Icon } from '../components/ui/Icon'
 import { Loader } from '../components/ui/Loader'
+import { LoadMoreButton } from '../components/ui/LoadMoreButton'
 import { useNotifications } from './useNotifications'
 
 const dateFormat = new Intl.DateTimeFormat('ru', {
@@ -13,8 +14,7 @@ const dateFormat = new Intl.DateTimeFormat('ru', {
 export function NotificationCenter() {
   const id = useId()
   const [open, setOpen] = useState(false)
-  const { status, items, load, cancel } = useNotifications()
-  const unread = items.filter((item) => !item.read).length
+  const { status, items, unread, more, loadMore, load, cancel, markRead } = useNotifications()
 
   return (
     <>
@@ -69,12 +69,12 @@ export function NotificationCenter() {
             <Icon name="close" size={20} />
           </button>
         </div>
-        {status === 'loading' ? (
+        {status === 'loading' && !items.length ? (
           <div className="notification-empty" role="status">
             <Loader small />
             <p>Загрузка…</p>
           </div>
-        ) : status === 'error' ? (
+        ) : status === 'error' && !items.length ? (
           <div className="notification-empty" role="alert">
             <Icon name="info" size={30} />
             <h3>Не удалось загрузить уведомления</h3>
@@ -88,24 +88,42 @@ export function NotificationCenter() {
             {items.map((item) => (
               <li
                 key={item.id}
-                className={`notification-item notification-${item.kind || 'info'}${item.read ? '' : ' is-unread'}`}
+                className={`tc-page-item notification-item notification-${item.kind || 'info'}${item.read ? '' : ' is-unread'}`}
               >
-                <span className="notification-symbol">
-                  <Icon
-                    name={
-                      item.kind === 'success' ? 'check' : item.kind === 'error' ? 'risk' : 'info'
-                    }
-                    size={18}
-                  />
-                </span>
-                <div>
-                  <p>{item.message}</p>
-                  <time dateTime={item.createdAt}>
-                    {dateFormat.format(new Date(item.createdAt))}
-                  </time>
-                </div>
+                <button
+                  className="notification-item-action"
+                  onClick={() => !item.read && void markRead(item.id).catch(() => load())}
+                  aria-label={
+                    item.read ? 'Уведомление прочитано' : 'Отметить уведомление прочитанным'
+                  }
+                >
+                  <span className="notification-symbol">
+                    <Icon
+                      name={
+                        item.kind === 'success' ? 'check' : item.kind === 'error' ? 'risk' : 'info'
+                      }
+                      size={18}
+                    />
+                  </span>
+                  <div>
+                    <p>{item.message}</p>
+                    <time dateTime={item.createdAt}>
+                      {dateFormat.format(new Date(item.createdAt))}
+                    </time>
+                  </div>
+                </button>
               </li>
             ))}
+            {more && (
+              <li className="tc-load-more">
+                <LoadMoreButton
+                  compact
+                  loading={status === 'loading'}
+                  retry={status === 'error'}
+                  onClick={loadMore}
+                />
+              </li>
+            )}
           </ul>
         ) : (
           <div className="notification-empty">

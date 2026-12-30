@@ -1,0 +1,261 @@
+import { usePagedResource } from '../../hooks/usePagedResource'
+import { useEffect, useState } from 'react'
+import { BackLink, RelatedTask, TaskCode } from '../../components/projects/TaskList'
+import { useSearchParams } from 'react-router-dom'
+import { useAppLayout } from '../../layouts/useAppLayout'
+import { roleLabels } from '../../api/construction'
+import { date, query, levels, states, riskStatuses, type RiskFeed } from '../../api/workspace'
+import { useProjectPath, useMutation } from '../../hooks/useWorkspace'
+import { Workspace, Load, LoadMore } from '../../components/projects/Workspace'
+import { Button } from '../../components/ui/Button'
+import { AnalysisStatus } from '../../components/projects/AnalysisStatus'
+import { CircleAlert, Clock3 } from 'lucide-react'
+
+const RISK_REFRESH_INTERVAL_MS = 300000
+const RISK_STALE_AFTER_MS = 86400000
+
+function mergeRisks(previous: RiskFeed, next: RiskFeed): RiskFeed {
+  return {
+    ...next,
+    items: [...new Map([...previous.items, ...next.items].map((item) => [item.id, item])).values()],
+    links: [...new Map([...previous.links, ...next.links].map((item) => [item.id, item])).values()],
+  }
+}
+
+export function Risks({ task, focus }: { task?: string; focus?: string }) {
+  const path = useProjectPath()
+  const { selectedProject: p } = useAppLayout()
+  const [severity, level] = useState('')
+  const [status, filter] = useState('')
+  const [current, version] = useState(task && focus ? 'true' : '')
+  const result = usePagedResource<RiskFeed>(
+    p?.role
+      ? path + (task ? '/tasks/' + task : '') + '/risks' + query({ status, severity, current })
+      : null,
+    mergeRisks,
+  )
+  const action = useMutation()
+  const data = result.data
+  const selected = data?.items.find((r) => r.id === focus)
+  const ordered =
+    selected && data ? [selected, ...data.items.filter((r) => r !== selected)] : data?.items
+  const [now, refreshTime] = useState(Date.now)
+  const reload = result.reload
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (!document.hidden) {
+        refreshTime(Date.now())
+        reload()
+      }
+    }, RISK_REFRESH_INTERVAL_MS)
+    return () => clearInterval(timer)
+  }, [reload])
+  const time = data?.analysis.analyzedAt
+  const links = new Map(data?.links.map((l) => [l.id, l]))
+  if (!p?.role) return <p>Риски доступны участникам проекта.</p>
+  return (
+    <div className="tc-stack">
+      <div className="tc-row">
+        <div>
+          {task && <h2>{focus ? 'Риски задачи' : 'История AI-рисков'}</h2>}
+          {data && (
+            <small>
+              {data.provider === 'LOCAL_MOCK' ? 'LOCAL_MOCK · ' : ''}
+              {time
+                ? 'Последняя проверка проекта ' + date(time, p.timezone) + ' · ' + p.timezone
+                : 'Проверок пока не было'}
+            </small>
+          )}
+        </div>
+        <Button secondary disabled={result.loading} onClick={result.reload}>
+          Обновить
+        </Button>
+      </div>
+      {!task && data && (
+        <section className="panel risk-summary" aria-label="Состояние анализа проекта">
+          <div className="risk-summary-line">
+            <strong>По данным проекта</strong>
+            <div className="risk-summary-chips">
+              {data.analysis.overdue > 0 && (
+                <span className="analysis-status" data-status="FAILED">
+                  <Clock3 size={15} aria-hidden /> Просрочено <b>{data.analysis.overdue}</b>
+                </span>
+              )}
+              {data.analysis.blocked > 0 && (
+                <span className="analysis-status" data-status="RETRY">
+                  <CircleAlert size={15} aria-hidden /> Заблокировано <b>{data.analysis.blocked}</b>
+                </span>
+              )}
+            </div>
+          </div>
+          <div className="risk-summary-chips">
+            {Object.keys(states).map((key) => {
+              const status = key as keyof typeof states
+              const count = data.analysis.states[status]
+              return count ? <AnalysisStatus key={status} status={status} count={count} /> : null
+            })}
+          </div>
+          {time && now - Date.parse(time) > RISK_STALE_AFTER_MS && (
+            <div className="risk-stale-note">
+              <CircleAlert size={17} aria-hidden />
+              <span>Данные могут устареть: последняя проверка была более суток назад.</span>
+            </div>
+          )}
+        </section>
+      )}
+      <div className="tc-grid">
+        <select
+          aria-label="Критичность"
+          value={severity}
+          onChange={(e) => {
+            level(e.target.value)
+          }}
+        >
+          <option value="">Любая критичность</option>
+          {Object.entries(levels).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Статус риска"
+          value={status}
+          onChange={(e) => {
+            filter(e.target.value)
+          }}
+        >
+          <option value="">Все статусы</option>
+          {Object.entries(riskStatuses).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v}
+            </option>
+          ))}
+        </select>
+        {task && (
+          <select
+            aria-label="Версии"
+            value={current}
+            onChange={(e) => {
+              version(e.target.value)
+            }}
+          >
+            <option value="">Все версии</option>
+            <option value="true">Актуальные</option>
+            <option value="false">Архив</option>
+          </select>
+        )}
+      </div>
+      <Load state={result} />
+      {data && !data.items.length && (
+        <p className="panel tc-card">
+          {task || status || severity
+            ? 'Нет подходящих записей'
+            : !time
+              ? 'Пока нет сохранённых результатов'
+              : 'В сохранённых результатах рисков нет'}
+        </p>
+      )}
+      {ordered?.map((r) => (
+        <article key={r.id} className="panel tc-card tc-page-item" data-selected={r.id === focus}>
+          <div className="tc-row">
+            <span className={'tc-level ' + r.severity}>{levels[r.severity]} критичность</span>
+            <div className="tc-row">
+              <span className="tc-status" data-status={r.current ? r.status : 'ARCHIVE'}>
+                {!r.current && 'Архив · '}
+                {riskStatuses[r.status]}
+              </span>
+              <small>{date(r.lastDetectedAt, p.timezone)}</small>
+            </div>
+          </div>
+          <h2>{r.title}</h2>
+          <p>{r.description}</p>
+          <div>
+            <strong>Основания</strong>
+            <ul>
+              {r.evidence.map((s, i) => (
+                <li key={i}>{s}</li>
+              ))}
+            </ul>
+          </div>
+          <p>
+            <strong>Возможные последствия</strong> · {r.potentialConsequences}
+          </p>
+          <div>
+            <strong>Рекомендации</strong>
+            <ul>
+              {r.recommendations.map((a, i) => (
+                <li key={i}>
+                  {a.title} · {roleLabels[a.responsibleRole]}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <details>
+            <summary>Связанные задачи</summary>
+            {[...new Set([...r.relatedTasks.causeTaskIds, ...r.relatedTasks.affectedTaskIds])].map(
+              (id) => {
+                const link = links.get(id)
+                const caption = r.relatedTasks.causeTaskIds.includes(id)
+                  ? 'Возможный источник'
+                  : 'Под риском'
+                return link?.readable ? (
+                  <RelatedTask key={id} task={link} caption={caption} />
+                ) : (
+                  <p key={id}>
+                    {caption} ·{' '}
+                    {link ? (
+                      <>
+                        <TaskCode code={link.code} /> {link.title}
+                      </>
+                    ) : (
+                      'Нет доступа'
+                    )}
+                  </p>
+                )
+              },
+            )}
+          </details>
+          {data?.manage && r.current && (
+            <label>
+              Статус риска
+              <select
+                disabled={action.pending}
+                value={r.status}
+                onChange={(e) =>
+                  void action.save(
+                    path + '/risks/' + r.id,
+                    'PATCH',
+                    { status: e.target.value },
+                    result.reload,
+                    'Статус изменён',
+                  )
+                }
+              >
+                {Object.entries(riskStatuses).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </article>
+      ))}
+      {data && <LoadMore {...result} />}
+    </div>
+  )
+}
+export function RisksPage() {
+  const [params] = useSearchParams()
+  const task = params.get('task') || undefined
+  const focus = params.get('risk') || undefined
+  return (
+    <Workspace>
+      <div className="tc-stack">
+        {task && <BackLink to={'/tasks/' + encodeURIComponent(task)} label="К задаче" />}
+        <Risks key={task} task={task ? encodeURIComponent(task) : undefined} focus={focus} />
+      </div>
+    </Workspace>
+  )
+}
