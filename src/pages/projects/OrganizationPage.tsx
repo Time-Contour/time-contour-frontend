@@ -278,7 +278,8 @@ function Structure() {
   function branch(m: Member, show = false, depth = 0): React.ReactNode {
     if (depth > 4) return null
     const reports = children.get(m.id) ?? []
-    const match = show || (m.name + ' ' + roleLabels[m.role]).toLowerCase().includes(text)
+    const match =
+      show || [m.name, m.email, roleLabels[m.role]].join(' ').toLowerCase().includes(text)
     const sub = reports.map((child) => branch(child, match, depth + 1)).filter(Boolean)
     if (!match && !sub.length) return null
     const card = (
@@ -296,6 +297,7 @@ function Structure() {
             {roleLabels[m.role]}
             {reports.length ? ' · В подчинении ' + reports.length : ''}
           </small>
+          {m.email && <small className="tc-member-email">{m.email}</small>}
           {m.role !== 'PROJECT_MANAGER' && !m.supervisorMemberId && (
             <small className="tc-warning">Нет руководителя</small>
           )}
@@ -319,7 +321,7 @@ function Structure() {
     return (
       <div key={m.id} className="tc-branch">
         {sub.length ? (
-          <details open={expanded || !!text}>
+          <details className="tc-team-group" open={expanded || !!text}>
             <summary>{card}</summary>
             {controls}
             <ExpandableList items={sub} pageSize={pageSize} />
@@ -359,7 +361,7 @@ function Structure() {
           {expanded ? 'Свернуть всё' : 'Раскрыть всё'}
         </Button>
       </div>
-      <section className="panel tc-card" key={String(expanded) + String(!!text)}>
+      <section className="panel tc-card">
         {groups.get('')?.map((m) => branch(m)) ?? <p>Руководитель проекта не назначен</p>}
         <ExpandableList
           key={text}
@@ -370,7 +372,7 @@ function Structure() {
               const items = (groups.get(d.id) ?? []).map((m) => branch(m, match)).filter(Boolean)
               if (!match && !items.length) return null
               return (
-                <details key={d.id} open={expanded || !!text} className="tc-dept">
+                <details key={d.id} open={expanded || !!text} className="tc-dept tc-team-group">
                   <summary>
                     {d.name}{' '}
                     <small>

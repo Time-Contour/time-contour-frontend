@@ -157,7 +157,7 @@
   margin: 0 auto;
   padding: 136px 0 0;
   outline: none;
-  animation: route-enter 240ms var(--ease-out) backwards;
+  animation: route-enter 200ms var(--ease-out) backwards;
 }
 .workspace-context {
   display: flex;
@@ -354,8 +354,8 @@ body:has(.mobile-drawer[open]) {
 }
 @keyframes route-enter {
   from {
-    opacity: 0.35;
-    transform: translateY(6px);
+    opacity: 0.55;
+    transform: translateY(4px);
   }
   to {
     opacity: 1;

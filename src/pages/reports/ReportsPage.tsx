@@ -196,7 +196,7 @@ function ReportEditor({
             maxLength={4000}
             value={description}
             onChange={(event) => setDescription(event.target.value)}
-            placeholder="Что выполнено, какие возникли сложности?"
+            placeholder="Укажите выполненный объём, состав смены и причины простоев, если они были."
             rows={4}
           />
         </label>
@@ -273,7 +273,10 @@ function ReportList() {
           {reports.data.items.length ? (
             <>
               <strong>
-                Отчёты <span className="table-count">{reports.data.total}</span>
+                {selectedProject.role === 'PROJECT_MANAGER' ? 'Все отчёты проекта' : 'Мои отчёты'}{' '}
+                <span className="table-count">
+                  {reports.data.items.length} из {reports.data.total}
+                </span>
               </strong>
               <div className="report-list-heading" aria-hidden>
                 <span>Дата и автор</span>

@@ -77,12 +77,6 @@ function Comments({ task, tree, refresh }: { task: Task; tree: Tree; refresh: ()
             {names.get(n.authorUserId) ?? 'Бывший участник'} · {date(n.createdAt)}
           </small>
           <p>{n.text}</p>
-          {n.completedVolumeDelta !== null && (
-            <small>
-              +{n.completedVolumeDelta} · {date(n.reportDate)} · Рабочих {n.workerCount ?? '—'} ·
-              Простой {n.downtimeHours ?? '—'} ч {n.downtimeReason}
-            </small>
-          )}
         </article>
       ))}
       {!notes.data?.items.length && !notes.loading && !notes.error && (

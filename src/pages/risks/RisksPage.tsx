@@ -170,7 +170,9 @@ export function Risks({
         >
           <div className="tc-row risk-card-header">
             <RiskBadges severity={r.severity} status={r.status} current={r.current} />
-            <small>{date(r.lastDetectedAt, p.timezone)}</small>
+            <small>
+              <time dateTime={r.createdAt}>{date(r.createdAt, p.timezone)}</time>
+            </small>
           </div>
           <h2>{readableRiskText(r.title, links)}</h2>
           <p>{readableRiskText(r.description, links)}</p>

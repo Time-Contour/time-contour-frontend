@@ -187,6 +187,43 @@
     width: 38px;
     height: 38px;
   }
+  .tc-person > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .tc-member-email {
+    display: block;
+    font-weight: 400;
+    color: var(--secondary);
+    user-select: text;
+    margin-top: 2px;
+  }
+  .tc-team-group > summary {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    &::before {
+      content: '';
+      width: 7px;
+      height: 7px;
+      margin-inline: 3px;
+      border-right: 1.5px solid var(--muted);
+      border-bottom: 1.5px solid var(--muted);
+      transform: rotate(-45deg);
+      transition: transform 170ms var(--ease-out);
+    }
+  }
+  .tc-team-group[open] > summary {
+    margin-bottom: 0;
+    &::before {
+      transform: rotate(45deg);
+    }
+  }
   .tc-person strong {
     font-weight: 600;
   }
@@ -301,15 +338,24 @@
     display: none;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .tc-modal[open],
-  .tc details[open] > :not(summary) {
-    animation: none;
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .tc details[open] > :not(summary) {
+  @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+    .tc-team-group::details-content {
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      block-size: 0;
+      opacity: 0;
+      transition:
+        block-size 210ms var(--ease-out),
+        opacity 140ms ease,
+        content-visibility 210ms allow-discrete;
+    }
+    .tc-team-group[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+    }
+  }
+  .tc details:not(.tc-team-group)[open] > :not(summary) {
     animation: tc-appear 180ms var(--ease-out) backwards;
   }
   .tc-modal[open] {

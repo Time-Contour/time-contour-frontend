@@ -52,7 +52,7 @@
   width: 100%;
   max-width: 920px;
   gap: 24px;
-  animation: content-enter 340ms var(--ease-out) both;
+  animation: route-enter 180ms var(--ease-out) backwards;
   > div {
     min-width: 0;
   }

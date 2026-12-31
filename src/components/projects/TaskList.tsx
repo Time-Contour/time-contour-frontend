@@ -87,25 +87,22 @@ export function RelatedTask({
 export function TaskList({
   items,
   tree,
-  compact = false,
+  timezone,
 }: {
   items: Task[]
   tree?: Tree
-  compact?: boolean
+  timezone: string
 }) {
   const members = new Map(tree?.members.map((m) => [m.id, m.name]))
   const units = new Map(tree?.departments.map((d) => [d.id, d.name]))
   return (
     <div className="tc-list">
-      <table
-        aria-label={compact ? 'Последние задачи' : 'Список задач'}
-        className={compact ? 'tc-compact' : undefined}
-      >
+      <table aria-label="Список задач">
         <thead>
           <tr>
             <th scope="col">Задача</th>
             <th scope="col">Статус</th>
-            {!compact && <th scope="col">Исполнитель</th>}
+            <th scope="col">Исполнитель</th>
             <th scope="col">Срок</th>
             <th scope="col">
               <span className="tc-visually-hidden">Действие</span>
@@ -116,27 +113,26 @@ export function TaskList({
           {items.map((t) => {
             const unit = units.get(t.departmentId)
             return (
-              <tr key={t.id} className={compact ? undefined : 'tc-page-item'}>
+              <tr key={t.id} className="tc-page-item">
                 <th scope="row">
                   <small>
                     <TaskCode code={t.code} />
                     {unit && ' · ' + unit}
                   </small>
                   <strong>{t.title}</strong>
+                  <small className="task-created">
+                    Создана <time dateTime={t.createdAt}>{date(t.createdAt, timezone)}</time>
+                  </small>
                 </th>
                 <td className="tc-state">
                   <TaskStatus status={t.status} />
                 </td>
-                {!compact && (
-                  <td className="tc-assignee">
-                    <span>
-                      <UserRound size={15} aria-hidden />
-                      {t.assigneeMemberId
-                        ? (members.get(t.assigneeMemberId) ?? '—')
-                        : 'Не назначен'}
-                    </span>
-                  </td>
-                )}
+                <td className="tc-assignee">
+                  <span>
+                    <UserRound size={15} aria-hidden />
+                    {t.assigneeMemberId ? (members.get(t.assigneeMemberId) ?? '—') : 'Не назначен'}
+                  </span>
+                </td>
                 <td className="tc-due">
                   <time dateTime={t.plannedEnd}>
                     <CalendarDays size={15} aria-hidden />

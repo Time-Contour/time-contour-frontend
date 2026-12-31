@@ -95,7 +95,9 @@ function List() {
               Задачи <span className="table-count">{items.total}</span>
             </strong>
           )}
-          {!!items.items.length && <TaskList items={items.items} tree={tree} />}
+          {p && !!items.items.length && (
+            <TaskList items={items.items} tree={tree} timezone={p.timezone} />
+          )}
           <LoadMore {...feed} />
         </section>
       )}

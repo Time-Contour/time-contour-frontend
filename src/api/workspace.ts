@@ -6,6 +6,7 @@ export type Member = {
   id: string
   userId: string
   name: string
+  email: string | null
   role: ProjectRole
   departmentId: string | null
   supervisorMemberId: string | null
@@ -46,6 +47,7 @@ export type Task = {
   departmentId: string
   assigneeMemberId: string | null
   status: keyof typeof statuses
+  createdAt: string
   plannedStart: string | null
   plannedEnd: string
   version: number
@@ -61,11 +63,6 @@ export type Note = {
   authorUserId: string
   text: string
   createdAt: string
-  reportDate: string | null
-  completedVolumeDelta: number | null
-  workerCount: number | null
-  downtimeHours: number | null
-  downtimeReason: string | null
 }
 export const levels = { LOW: 'Низкая', MEDIUM: 'Средняя', HIGH: 'Высокая', CRITICAL: 'Критическая' }
 export const riskStatuses = {
@@ -77,8 +74,6 @@ export const riskStatuses = {
 export type Risk = {
   version: number
   id: string
-  taskId: string
-  category: string
   severity: keyof typeof levels
   title: string
   description: string
@@ -88,7 +83,7 @@ export type Risk = {
   relatedTasks: { causeTaskIds: string[]; affectedTaskIds: string[] }
   status: keyof typeof riskStatuses
   current: boolean
-  lastDetectedAt: string
+  createdAt: string
 }
 export type RiskFeed = {
   items: Risk[]

@@ -13,6 +13,7 @@ const dept = {
 const members = ['PROJECT_MANAGER', 'FOREMAN', 'BRIGADIER', 'WORKER'].map((role, i) => ({
   id: 'm' + i,
   userId: 'u' + i,
+  email: 'member-' + i + '-project@example.org',
   departmentId: i ? 'd' : null,
   supervisorMemberId: i ? 'm' + (i - 1) : null,
   name: [
@@ -32,10 +33,7 @@ const task = {
   assigneeMemberId: 'm3',
   status: 'PLANNED',
   plannedEnd: '2027-01-05',
-  completedVolume: 0,
-  plannedVolume: 200,
-  unit: 'м²',
-  progress: 0,
+  createdAt: '2026-12-30T22:15:00Z',
   actions: ['comment'],
   aiStatus: 'ANALYZED',
 }
@@ -46,7 +44,7 @@ const risk = {
   title: 'Возможная задержка поставки плитки',
   description: 'Срок начала укладки может измениться.',
   status: 'OPEN',
-  lastDetectedAt: '2026-12-29T10:00:00Z',
+  createdAt: '2026-12-29T10:00:00Z',
   relatedTasks: { causeTaskIds: ['s'], affectedTaskIds: ['w'] },
   evidence: ['Поставщик перенёс отгрузку'],
   potentialConsequences: 'Смещение срока укладки',
@@ -157,7 +155,6 @@ async function check(browser, width) {
               code: 'D-80705c0c-1731-4ed5-8c16-ca73d309f4e3',
               status: 'BLOCKED',
               title: 'Подтвердить готовность основания',
-              plannedVolume: null,
               assigneeMemberId: 'm2',
             },
             {
@@ -167,8 +164,6 @@ async function check(browser, width) {
               status: 'IN_PROGRESS',
               title: 'Подготовить помещение',
               assigneeMemberId: null,
-              progress: 60,
-              completedVolume: 120,
             },
             {
               ...task,
@@ -177,7 +172,6 @@ async function check(browser, width) {
               status: 'ACCEPTED',
               title: 'Проверить поставку',
               assigneeMemberId: 'm1',
-              plannedVolume: null,
             },
           ],
           total: 4,
@@ -199,7 +193,7 @@ async function check(browser, width) {
           analysis: {
             blocked: 1,
             overdue: 0,
-            analyzedAt: risk.lastDetectedAt,
+            analyzedAt: risk.createdAt,
             states: { ANALYZED: 3 },
           },
           manage: !worker,
@@ -325,7 +319,13 @@ async function check(browser, width) {
         else errors.push(a)
         return r.fulfill({ status: 201, json: 'new-id' })
       }
-      if (key === 'reports') return r.fulfill({ json: { items: reports, total: reports.length } })
+      if (key === 'reports') {
+        const second = url.searchParams.get('page') === '1'
+        const items = second
+          ? [{ ...reports[0], id: 'other', authorName: 'Отчёт рабочего', editable: false }]
+          : reports
+        return r.fulfill({ json: { items, total: reports.length ? 2 : 0 } })
+      }
       if (key === 'report-1')
         return r.fulfill({
           json: {
@@ -449,6 +449,12 @@ async function check(browser, width) {
   await p.goto(origin + '/organization')
   const button = p.getByRole('button', { name: 'Добавить участника' })
   await button.waitFor()
+  await p.getByText('member-1-project@example.org').waitFor()
+  await p.getByRole('button', { name: 'Свернуть всё' }).click()
+  assert.equal(await p.locator('.tc-team-group[open]').count(), 0)
+  await p.getByRole('button', { name: 'Раскрыть всё' }).click()
+  await p.getByText('member-1-project@example.org').waitFor()
+  await p.getByText('member-2-project@example.org').scrollIntoViewIfNeeded()
   await size('tree')
   if (width === 360) {
     await p.evaluate(() => (document.documentElement.style.fontSize = '125%'))
@@ -549,6 +555,7 @@ async function check(browser, width) {
   await p.goto(origin + '/tasks')
   const go = p.getByRole('link', { name: /Перейти к задаче/ }).first()
   await go.waitFor()
+  assert.match(await p.locator('.task-created').first().innerText(), /31 дек.*01:15/)
   assert.equal(await p.locator('.tc-list tbody tr a').count(), 4)
   assert.equal(await p.locator('.tc-list tbody tr').first().getAttribute('href'), null)
   if (width === 360) {
@@ -611,6 +618,9 @@ async function check(browser, width) {
   await d.getByText('Новая версия отчёта').waitFor()
   await d.getByRole('button', { name: 'Закрыть' }).click()
   await p.getByRole('button', { name: 'Открыть', exact: true }).waitFor()
+  await p.getByRole('button', { name: 'Показать ещё', exact: true }).click()
+  await p.getByText('Отчёт рабочего').waitFor()
+  assert.equal(await p.locator('.report-list-row').count(), 2)
   await size('reportList')
   await p.goto(origin + '/tasks')
   await p.getByRole('searchbox', { name: 'Поиск задач' }).fill('плитка')
