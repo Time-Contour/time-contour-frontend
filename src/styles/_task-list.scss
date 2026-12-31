@@ -393,3 +393,64 @@
     }
   }
 }
+
+.risk-badges {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+}
+.risk-severity[data-severity='LOW'] {
+  color: var(--icon-green);
+  background: var(--icon-green-bg);
+}
+.risk-severity[data-severity='MEDIUM'] {
+  color: var(--icon-amber);
+  background: var(--icon-amber-bg);
+}
+.risk-severity[data-severity='HIGH'],
+.risk-severity[data-severity='CRITICAL'] {
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+.risk-card {
+  gap: 16px;
+}
+.risk-card h2 {
+  font-size: clamp(18px, 2vw, 23px);
+  line-height: 1.4;
+  max-width: 78ch;
+}
+.risk-card > p,
+.risk-section p,
+.risk-section li {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.risk-section {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  display: grid;
+  gap: 8px;
+}
+.risk-section h3 {
+  font-size: 15px;
+  font-weight: 650;
+}
+.risk-section ul {
+  margin: 0;
+  display: grid;
+  gap: 7px;
+}
+@media (max-width: 600px) {
+  .risk-card-header {
+    align-items: flex-start;
+  }
+  .risk-card-header > small {
+    width: 100%;
+  }
+  .risk-badges {
+    gap: 6px;
+  }
+}

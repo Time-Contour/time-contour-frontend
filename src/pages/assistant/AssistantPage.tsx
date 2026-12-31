@@ -11,10 +11,12 @@ import { Icon } from '../../components/ui/Icon'
 import { useAppLayout } from '../../layouts/useAppLayout'
 import { useGenerationQuota } from '../../hooks/useGenerationQuota'
 import { ContextMeter } from './ContextMeter'
+import { PromptExample } from './PromptExample'
 
 const SCROLL_FOLLOW_THRESHOLD_PX = 48
 
 type Exchange = {
+  id: string
   question: string
   answer: string
   state: 'streaming' | 'complete' | 'interrupted'
@@ -31,7 +33,7 @@ export function AssistantPage() {
   const follow = useRef(true)
   const busy = exchanges.at(-1)?.state === 'streaming'
   const history = exchanges
-    .filter((exchange) => exchange.state === 'complete')
+    .filter((exchange) => exchange.state === 'complete' && exchange.answer.trim())
     .flatMap<AssistantTurn>((exchange) => [
       { role: 'user', content: exchange.question },
       { role: 'assistant', content: exchange.answer },
@@ -54,18 +56,29 @@ export function AssistantPage() {
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const question = prompt.trim()
-    if (!question || controller.current || exhausted) return
+    if (!question || controller.current || exhausted || !usage) return
     const active = new AbortController()
     controller.current = active
     follow.current = true
+    const turns = chatContext(history, question, usage)
+    const previous = exchanges.filter(
+      (exchange) => exchange.state === 'complete' && exchange.answer.trim(),
+    )
+    const retainedCount = (turns.length - 1) / 2
+    const retained = previous.slice(previous.length - retainedCount).map((exchange, index) => ({
+      ...exchange,
+      question: turns[index * 2].content,
+      answer: turns[index * 2 + 1].content,
+    }))
+    const id = crypto.randomUUID()
     let answer = ''
     const show = (state: Exchange['state']) =>
-      setExchanges([...exchanges, { question, answer, state }])
+      setExchanges([...retained, { id, question, answer, state }])
     show('streaming')
     setPrompt('')
     try {
       await streamAssistantReply(
-        chatContext(history, question, usage ?? undefined),
+        turns,
         (token) => {
           if (active.signal.aborted) return
           answer += token
@@ -102,6 +115,15 @@ export function AssistantPage() {
             {label}
             {usage && !exhausted && <span className="assistant-unit"> генераций на сегодня</span>}
           </span>
+          {(!usage || exhausted) && (
+            <button
+              type="button"
+              className="assistant-quota-refresh"
+              onClick={() => void refresh()}
+            >
+              Обновить лимит
+            </button>
+          )}
         </div>
         <button
           className="button button-secondary assistant-clear"
@@ -133,20 +155,17 @@ export function AssistantPage() {
             {exhausted ? (
               <p>Лимит обновится в полночь по Москве.</p>
             ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  setPrompt('Как сократить отставание от графика?')
+              <PromptExample
+                onChoose={(example) => {
+                  setPrompt(example)
                   input.current?.focus()
                 }}
-              >
-                Как сократить отставание от графика? <Icon name="arrow" size={16} />
-              </button>
+              />
             )}
           </div>
         ) : (
-          exchanges.map(({ question, answer, state }, index) => (
-            <article className="assistant-exchange" key={index}>
+          exchanges.map(({ id, question, answer, state }) => (
+            <article className="assistant-exchange" key={id}>
               <p className="assistant-question">
                 <span className="sr-only">Вы: </span>
                 {question}
@@ -206,7 +225,7 @@ export function AssistantPage() {
             type="submit"
             className="button"
             aria-label="Отправить"
-            disabled={!prompt.trim() || exhausted}
+            disabled={!prompt.trim() || exhausted || !usage}
           >
             <Icon name="arrow" size={20} /> <span>Отправить</span>
           </button>

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Icon } from '../components/ui/Icon'
 import { Loader } from '../components/ui/Loader'
 import { LoadMoreButton } from '../components/ui/LoadMoreButton'
@@ -14,8 +14,39 @@ const dateFormat = new Intl.DateTimeFormat('ru', {
 export function NotificationCenter({ onError }: { onError: (message: string) => void }) {
   const id = useId()
   const [open, setOpen] = useState(false)
-  const { status, items, total, unread, more, loadMore, load, cancel, markRead } =
+  const panel = useRef<HTMLDivElement>(null)
+  const { status, items, total, unread, more, loadMore, load, cancel, markSeen } =
     useNotifications()
+
+  useEffect(() => {
+    if (!open || !panel.current) return
+    const root = panel.current
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (document.hidden) return
+        const seen = entries
+          .filter((entry) => entry.isIntersecting && entry.intersectionRatio >= 0.1)
+          .map((entry) => (entry.target as HTMLElement).dataset.notificationId)
+          .filter((value): value is string => !!value)
+        if (seen.length)
+          void markSeen(seen).catch(() => onError('Не удалось обновить прочитанные уведомления.'))
+      },
+      { root, threshold: 0.1 },
+    )
+    const observeUnread = () => {
+      observer.disconnect()
+      if (!document.hidden)
+        root
+          .querySelectorAll('.notification-item.is-unread')
+          .forEach((item) => observer.observe(item))
+    }
+    observeUnread()
+    document.addEventListener('visibilitychange', observeUnread)
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', observeUnread)
+    }
+  }, [open, items, markSeen, onError])
 
   return (
     <>
@@ -36,6 +67,7 @@ export function NotificationCenter({ onError }: { onError: (message: string) => 
       </button>
       <div
         id={id}
+        ref={panel}
         popover="auto"
         className="notification-panel"
         role="dialog"
@@ -89,20 +121,10 @@ export function NotificationCenter({ onError }: { onError: (message: string) => 
             {items.map((item) => (
               <li
                 key={item.id}
+                data-notification-id={item.id}
                 className={`tc-page-item notification-item notification-${item.kind || 'info'}${item.read ? '' : ' is-unread'}`}
               >
-                <button
-                  className="notification-item-action"
-                  onClick={() =>
-                    void markRead(item.id).catch(() =>
-                      onError('Не удалось отметить уведомление прочитанным.'),
-                    )
-                  }
-                  disabled={item.read}
-                  aria-label={
-                    item.read ? 'Уведомление прочитано' : 'Отметить уведомление прочитанным'
-                  }
-                >
+                <div className="notification-item-content">
                   <span className="notification-symbol">
                     <Icon
                       name={
@@ -117,7 +139,7 @@ export function NotificationCenter({ onError }: { onError: (message: string) => 
                       {dateFormat.format(new Date(item.createdAt))}
                     </time>
                   </div>
-                </button>
+                </div>
               </li>
             ))}
             {more && (

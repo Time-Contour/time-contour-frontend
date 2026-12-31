@@ -165,43 +165,27 @@
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 
-  meter {
-    appearance: none;
-    width: 72px;
-    height: 6px;
-    border: 0;
-    border-radius: 999px;
-    background: var(--line);
-    overflow: hidden;
+  .assistant-context-ring {
+    width: 28px;
+    height: 28px;
+    flex: none;
+    transform: rotate(-90deg);
   }
-
-  meter::-webkit-meter-bar {
-    border: 0;
-    border-radius: 999px;
-    background: var(--line);
+  .assistant-ring-track {
+    stroke: var(--line);
   }
-
-  meter::-webkit-meter-optimum-value {
-    border-radius: 999px;
-    background: var(--icon-green);
+  .assistant-ring-fill {
+    stroke: var(--icon-green);
+    transition:
+      stroke-dashoffset 180ms linear,
+      stroke 180ms ease;
   }
-
-  meter::-moz-meter-bar {
-    border-radius: 999px;
-    background: var(--icon-green);
-  }
-
   &[data-near-limit='true'] {
     .assistant-context-value {
       color: var(--warning);
     }
-
-    meter::-webkit-meter-optimum-value {
-      background: var(--warning);
-    }
-
-    meter::-moz-meter-bar {
-      background: var(--warning);
+    .assistant-ring-fill {
+      stroke: var(--warning);
     }
   }
 }
@@ -231,8 +215,9 @@
 
   .assistant-context {
     gap: 6px;
-    meter {
-      width: 48px;
+    .assistant-context-ring {
+      width: 24px;
+      height: 24px;
     }
   }
 
@@ -315,5 +300,50 @@
   }
   .assistant-conversation {
     padding-block: 8px;
+  }
+}
+
+.assistant-example {
+  min-height: 48px;
+  width: min(100%, 440px);
+  max-width: min(100%, 440px);
+  justify-content: center;
+  > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  > svg {
+    flex: none;
+  }
+}
+.assistant-caret {
+  display: inline-block;
+  vertical-align: -0.12em;
+  width: 2px;
+  height: 1.1em;
+  margin-inline-start: 2px;
+  background: var(--brand-green);
+  animation: assistant-caret 1s steps(1) infinite;
+}
+@keyframes assistant-caret {
+  50% {
+    opacity: 0;
+  }
+}
+.assistant-quota-refresh {
+  display: block;
+  background: transparent;
+  border: 0;
+  color: var(--brand-green);
+  padding: 4px 0;
+  cursor: pointer;
+  font-size: 13px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .assistant-ring-fill {
+    transition: none;
+  }
+  .assistant-caret {
+    animation: none;
   }
 }

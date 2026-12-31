@@ -44,11 +44,10 @@ export function AppLayout() {
   const menuButton = useRef<HTMLButtonElement>(null)
 
   const latestLoad = useRef(0)
-  const loadProjects = useCallback(async (userId: string, background = false) => {
-    if (background && (moreBusy.current || refreshingProjects.current)) return
+  const loadProjects = useCallback(async (userId: string) => {
     const sequence = ++latestLoad.current
     refreshingProjects.current = true
-    if (!background) setProjectLoading(true)
+    setProjectLoading(true)
     setProjectError('')
     try {
       const response = await getProjects(userId)
@@ -93,14 +92,6 @@ export function AppLayout() {
     }
   }, [])
 
-  useEffect(() => {
-    if (!user?.id) return
-    function refresh() {
-      if (user?.id) void loadProjects(user.id, true)
-    }
-    window.addEventListener('focus', refresh)
-    return () => window.removeEventListener('focus', refresh)
-  }, [user?.id, loadProjects])
   const reloadProjects = useCallback(
     () => (user?.id ? loadProjects(user.id) : Promise.resolve()),
     [loadProjects, user],

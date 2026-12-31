@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   getNotifications,
-  markNotificationRead,
+  markNotificationsSeen,
   mergeNotificationPages,
   type NotificationFeed,
 } from '../api/notifications'
 
 const NOTIFICATION_POLL_INTERVAL_MS = 30_000
+const MAX_SEEN_BATCH = 100
 
 type State = NotificationFeed & {
   status: 'idle' | 'loading' | 'ready' | 'error'
@@ -31,6 +32,8 @@ export function useNotifications() {
   const expanded = useRef(false)
   const foreground = useRef(false)
   const marking = useRef(new Set<string>())
+  const pendingSeen = useRef(new Set<string>())
+  const processingSeen = useRef(false)
   const readRevision = useRef(0)
   const confirmedReads = useRef(new Set<string>())
 
@@ -40,23 +43,36 @@ export function useNotifications() {
     foreground.current = false
   }, [])
 
-  const markRead = useCallback(async (id: string) => {
-    if (marking.current.has(id) || confirmedReads.current.has(id)) return
-    marking.current.add(id)
+  const markSeen = useCallback(async (ids: string[]) => {
+    for (const id of ids) {
+      if (!marking.current.has(id) && !confirmedReads.current.has(id)) pendingSeen.current.add(id)
+    }
+    if (processingSeen.current) return
+    processingSeen.current = true
     try {
-      await markNotificationRead(id)
-      confirmedReads.current.add(id)
-      readRevision.current += 1
-      setState((current) => ({
-        ...current,
-        unread: Math.max(
-          0,
-          current.unread - Number(current.items.some((item) => item.id === id && !item.read)),
-        ),
-        items: current.items.map((item) => (item.id === id ? { ...item, read: true } : item)),
-      }))
+      while (pendingSeen.current.size) {
+        const batch = [...pendingSeen.current].slice(0, MAX_SEEN_BATCH)
+        batch.forEach((id) => {
+          pendingSeen.current.delete(id)
+          marking.current.add(id)
+        })
+        try {
+          const unread = await markNotificationsSeen(batch)
+          batch.forEach((id) => confirmedReads.current.add(id))
+          readRevision.current += 1
+          setState((current) => ({
+            ...current,
+            unread,
+            items: current.items.map((item) =>
+              confirmedReads.current.has(item.id) ? { ...item, read: true } : item,
+            ),
+          }))
+        } finally {
+          batch.forEach((id) => marking.current.delete(id))
+        }
+      }
     } finally {
-      marking.current.delete(id)
+      processingSeen.current = false
     }
   }, [])
 
@@ -123,10 +139,9 @@ export function useNotifications() {
 
   useEffect(() => {
     const initialLoad = window.setTimeout(() => void fetchPage(), 0)
-    const interval = window.setInterval(
-      () => void fetchPage(0, true),
-      NOTIFICATION_POLL_INTERVAL_MS,
-    )
+    const interval = window.setInterval(() => {
+      if (!document.hidden) void fetchPage(0, true)
+    }, NOTIFICATION_POLL_INTERVAL_MS)
     return () => {
       window.clearTimeout(initialLoad)
       window.clearInterval(interval)
@@ -134,5 +149,5 @@ export function useNotifications() {
     }
   }, [cancel, fetchPage])
 
-  return { ...state, load, cancel: close, markRead, more, loadMore }
+  return { ...state, load, cancel: close, markSeen, more, loadMore }
 }

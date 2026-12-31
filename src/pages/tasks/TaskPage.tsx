@@ -1,12 +1,9 @@
 import { usePagedResource } from '../../hooks/usePagedResource'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   date,
-  states,
   statuses,
-  levels,
-  riskStatuses,
   type Risk,
   type Task,
   type Note,
@@ -26,6 +23,8 @@ import { Button } from '../../components/ui/Button'
 import { ArrowRight, ShieldAlert, Sparkles } from 'lucide-react'
 import { TaskStatus, TaskCode, RelatedTask, BackLink } from '../../components/projects/TaskList'
 import { Risks } from '../risks/RisksPage'
+import { RiskBadges } from '../../components/projects/RiskBadges'
+import { AnalysisStatus } from '../../components/projects/AnalysisStatus'
 import { TaskEditor, RelatedSearch } from './TaskEditor'
 import { useAppLayout } from '../../layouts/useAppLayout'
 
@@ -99,19 +98,6 @@ function TaskRisk({ task }: { task: Task }) {
   const preview = useResource<Pick<Risk, 'id' | 'title' | 'severity' | 'status'>[]>(
     p?.role ? path + '/tasks/' + task.id + '/risks/preview' : null,
   )
-  const { reload } = preview
-  useEffect(() => {
-    if (!p?.role) return
-    const refresh = () => {
-      if (!document.hidden) reload()
-    }
-    const timer = setInterval(refresh, 300000)
-    document.addEventListener('visibilitychange', refresh)
-    return () => {
-      clearInterval(timer)
-      document.removeEventListener('visibilitychange', refresh)
-    }
-  }, [p?.role, reload])
   const risk = preview.data?.[0]
   return (
     <section className="panel tc-card tc-forecast">
@@ -119,11 +105,7 @@ function TaskRisk({ task }: { task: Task }) {
         <h2>
           {risk ? <ShieldAlert size={20} aria-hidden /> : <Sparkles size={20} aria-hidden />}AI-риск
         </h2>
-        {risk && (
-          <span className={'tc-level ' + risk.severity}>
-            {levels[risk.severity]} критичность · {riskStatuses[risk.status]}
-          </span>
-        )}
+        {risk && <RiskBadges severity={risk.severity} status={risk.status} />}
       </div>
       {!p?.role ? (
         <small>Прогноз доступен участникам проекта.</small>
@@ -137,11 +119,12 @@ function TaskRisk({ task }: { task: Task }) {
           </Link>
         </div>
       ) : (
-        <small>
-          {task.aiStatus === 'ANALYZED'
-            ? 'AI не выявил рисков'
-            : 'Прогноза пока нет · ' + states[task.aiStatus]}
-        </small>
+        <div className="tc-row">
+          <small>
+            {task.aiStatus === 'ANALYZED' ? 'AI не выявил рисков' : 'Прогноза пока нет'}
+          </small>
+          <AnalysisStatus status={task.aiStatus} />
+        </div>
       )}
       {p?.role && task.aiAnalyzedAt && (
         <small>Проверено {date(task.aiAnalyzedAt, p.timezone)}</small>

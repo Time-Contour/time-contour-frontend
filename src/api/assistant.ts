@@ -40,7 +40,7 @@ export function chatContext(
       !reply.content.trim()
     )
       continue
-    // Keep the full reply on screen. Only the context sent back to the model is bounded.
+    // Bound each retained answer to the same limit as the outgoing request.
     const content = reply.content
       .slice(0, limits.maxMessageCharacters)
       .replace(/[\uD800-\uDBFF]$/, '')

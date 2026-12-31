@@ -75,7 +75,42 @@ window.fetch = async (input, options) => {
     throw new Error(`Unexpected fixture request: ${url}`)
   if (url.endsWith('/users/me') && (!options?.method || options.method === 'GET'))
     console.info('[fixture] GET profile', ++profileRequests)
-  if (url.includes('/projects?')) return Response.json({ items: [], total: 0 })
+  if (url.includes('/projects?'))
+    return Response.json(
+      params.has('dashboard')
+        ? {
+            items: [
+              {
+                id: 'preview-project',
+                name: 'ЖК Северный',
+                code: 'ZHK-SEVERNY',
+                description: 'Строительство жилого комплекса',
+                location: 'Москва',
+                planStartDate: '2026-12-04',
+                planEndDate: '2027-02-11',
+                timezone: 'Europe/Moscow',
+                role: 'PROJECT_MANAGER',
+              },
+            ],
+            total: 1,
+          }
+        : { items: [], total: 0 },
+    )
+  if (url.endsWith('/tasks/summary'))
+    return Response.json({
+      total: 13,
+      statuses: { COMPLETED: 5, IN_PROGRESS: 4, OPEN: 3, BLOCKED: 1 },
+    })
+  if (url.endsWith('/risks/summary'))
+    return Response.json({
+      total: 7,
+      analysis: {
+        blocked: 1,
+        overdue: 2,
+        analyzedAt: '2026-12-30T18:00:00Z',
+        states: { ANALYZED: 10, FAILED: 1, PENDING: 2 },
+      },
+    })
   if (url.includes('/notifications?')) {
     console.info('[fixture] GET notifications', ++notificationRequests)
     if (params.has('notificationError'))
@@ -104,6 +139,15 @@ window.fetch = async (input, options) => {
         headers: { 'Content-Type': 'text/event-stream' },
       },
     )
+  if (url.endsWith('/notifications/read')) {
+    const { ids } = JSON.parse(String(options?.body))
+    notificationItems
+      .filter((item) => ids.includes(item.id))
+      .forEach((item) => {
+        item.read = true
+      })
+    return Response.json({ unread: notificationItems.filter((item) => !item.read).length })
+  }
   if (url.endsWith('/read') && url.includes('/notifications/')) {
     const item = notificationItems.find((notice) => url.includes('/' + notice.id + '/'))
     if (item) item.read = true

@@ -231,6 +231,16 @@ async function check(browser, width) {
           json: { items: notices.slice(page * 2, page * 2 + 2), total: notices.length, unread },
         })
       }
+      if (a.endsWith('/notifications/read')) {
+        const { ids } = req.postDataJSON()
+        for (const item of notices) {
+          if (ids.includes(item.id) && !item.read) {
+            item.read = true
+            unread--
+          }
+        }
+        return r.fulfill({ json: { unread } })
+      }
       if (key === 'read' && a.includes('/notifications/')) {
         const item = notices.find((notice) => a.includes('/' + notice.id + '/'))
         if (item && !item.read) {
@@ -238,6 +248,17 @@ async function check(browser, width) {
           unread--
         }
         return r.fulfill({ status: 204 })
+      }
+      if (a.endsWith('/tasks/summary')) {
+        return r.fulfill({ json: { total: 2, statuses: { IN_PROGRESS: 1, BLOCKED: 1 } } })
+      }
+      if (a.endsWith('/risks/summary')) {
+        return r.fulfill({
+          json: {
+            total: 1,
+            analysis: { blocked: 1, overdue: 0, analyzedAt: null, states: { ANALYZED: 2 } },
+          },
+        })
       }
       if (a.endsWith('/p2/tasks'))
         return r.fulfill({ json: { items: [], creatable: [], total: 0 } })
@@ -371,13 +392,17 @@ async function check(browser, width) {
   }
   await p.goto(origin + '/assistant')
   const meter = p.locator('.assistant-context meter')
-  await meter.waitFor()
+  await meter.waitFor({ state: 'attached' })
   assert.equal(await meter.getAttribute('value'), '0')
   await p.getByRole('textbox', { name: 'Ваш вопрос' }).fill('а'.repeat(2000))
   assert.equal(await p.locator('.assistant-context-value').innerText(), '50%')
   await size('contextHalf')
   await p.getByRole('button', { name: 'Отправить' }).click()
   await p.getByText('Готово', { exact: false }).waitFor()
+  await p.getByRole('textbox', { name: 'Ваш вопрос' }).fill('б'.repeat(2500))
+  await p.getByRole('button', { name: 'Отправить' }).click()
+  await p.getByText('Готово', { exact: false }).waitFor()
+  assert.equal(await p.locator('.assistant-exchange').count(), 1)
   await p.getByRole('button', { name: 'Новый чат' }).click()
   assert.equal(await meter.getAttribute('value'), '0')
   await p.getByRole('button', { name: /^Уведомления/ }).click()
@@ -392,11 +417,8 @@ async function check(browser, width) {
   await notificationPanel.getByText('Уведомление 5', { exact: true }).waitFor()
   assert.equal(await notificationPanel.locator('.notification-item').count(), 5)
   assert.equal(await notificationPanel.getByRole('button', { name: 'Показать ещё' }).count(), 0)
-  await notificationPanel
-    .getByRole('button', { name: 'Отметить уведомление прочитанным' })
-    .first()
-    .click()
-  await notificationPanel.getByText('Непрочитанных: 4', { exact: true }).waitFor()
+  await notificationPanel.locator('.notification-item').last().scrollIntoViewIfNeeded()
+  await notificationPanel.getByText('Новых уведомлений нет', { exact: true }).waitFor()
   await size('notificationPages')
   await notificationPanel.getByRole('button', { name: 'Закрыть уведомления' }).click()
   await p.goto(origin + '/organization')

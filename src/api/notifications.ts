@@ -14,6 +14,16 @@ export async function markNotificationRead(notificationId: string): Promise<void
   })
 }
 
+export async function markNotificationsSeen(ids: string[]): Promise<number> {
+  const result = await apiRequest<{ unread: number }>('/api/v1/notifications/read', {
+    method: 'PATCH',
+    body: { ids },
+  })
+  if (!Number.isSafeInteger(result.unread) || result.unread < 0)
+    throw new Error('Invalid unread count')
+  return result.unread
+}
+
 export type NotificationFeed = { items: NotificationDto[]; total: number; unread: number }
 
 /** Merge offset pages without duplicating notifications; never revert a locally read item. */

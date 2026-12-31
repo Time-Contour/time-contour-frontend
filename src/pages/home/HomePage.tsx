@@ -9,14 +9,14 @@ import {
   useProjectPath,
   useDebounce,
 } from '../../hooks/useWorkspace'
-import { TaskList } from '../../components/projects/TaskList'
-import { ArrowRight, ListChecks, Network, ShieldAlert } from 'lucide-react'
+import { ProjectDashboard } from './ProjectDashboard'
+import { Network, FileText } from 'lucide-react'
 import {
   date,
   query,
   type Person,
-  type Feed,
-  type RiskFeed,
+  type TaskStatusTotals,
+  type RiskOverview,
   type PageResult,
 } from '../../api/workspace'
 import { CandidatePicker } from '../projects/CandidatePicker'
@@ -92,57 +92,49 @@ function NewProject({ close }: { close: () => void }) {
 function Overview() {
   const { selectedProject: p } = useAppLayout()
   const path = useProjectPath()
-  const feed = useResource<Feed>(path + '/tasks')
-  const risks = useResource<RiskFeed>(p?.role ? path + '/risks' : null)
+  const feed = useResource<TaskStatusTotals>(path + '/tasks/summary')
+  const risks = useResource<RiskOverview>(p?.role ? path + '/risks/summary' : null)
   if (!p) return null
   return (
-    <section className="panel tc-card">
-      <div className="tc-row">
-        <h2>{p.name}</h2>
-        <span className="muted">{p.code}</span>
-      </div>
-      {p.location && <p>{p.location}</p>}
-      {p.description && (
-        <details className="tc-project-description">
-          <summary>Описание проекта</summary>
-          <p>{p.description}</p>
-        </details>
-      )}
-      <small>
-        {date(p.planStartDate)} — {date(p.planEndDate)} · {p.timezone}
-      </small>
-      <nav className="tc-shortcuts" aria-label="Разделы проекта">
-        <Link className="tc-action" to="/tasks">
-          <ListChecks size={17} aria-hidden />
-          {p.role === 'WORKER' ? 'Мои задачи' : 'Задачи'} <span>{feed.data?.total ?? '…'}</span>
-        </Link>
-        {p.role && (
-          <Link className="tc-action" to="/risks">
-            <ShieldAlert size={17} aria-hidden />
-            AI-риски <span>{risks.data?.total ?? '…'}</span>
-          </Link>
+    <div className="tc-stack project-overview">
+      <section className="panel tc-card project-identity">
+        <div className="tc-row">
+          <h2>{p.name}</h2>
+          <span className="muted">{p.code}</span>
+        </div>
+        {p.location && <p>{p.location}</p>}
+        {p.description && (
+          <details className="tc-project-description">
+            <summary>Описание проекта</summary>
+            <p>{p.description}</p>
+          </details>
         )}
-        <Link className="tc-action" to="/organization">
-          <Network size={17} aria-hidden />
-          Структура проекта
-        </Link>
-      </nav>
+        <small>
+          {date(p.planStartDate)} — {date(p.planEndDate)} · {p.timezone}
+        </small>
+        <nav className="tc-shortcuts" aria-label="Разделы проекта">
+          {p.role && (
+            <Link className="tc-action" to="/reports">
+              <FileText size={17} aria-hidden /> Отчёты
+            </Link>
+          )}
+          <Link className="tc-action" to="/organization">
+            <Network size={17} aria-hidden />
+            Структура проекта
+          </Link>
+        </nav>
+      </section>
       <Load state={feed} />
       <Load state={risks} />
-      {feed.data && feed.data.items.length > 0 && (
-        <div>
-          <h2>{p.role === 'WORKER' ? 'Мои задачи' : 'Последние задачи'}</h2>
-          <TaskList compact items={feed.data.items.slice(0, 5)} />
-        </div>
+      {feed.data && (
+        <ProjectDashboard
+          taskTotals={feed.data}
+          risks={risks.data}
+          showRisks={!!p.role}
+          timezone={p.timezone}
+        />
       )}
-      {risks.data?.items.slice(0, 3).map((r) => (
-        <Link className="tc-related" to={'/risks?risk=' + r.id} key={r.id}>
-          <ShieldAlert className="tc-warning" size={18} aria-hidden />
-          {r.title}
-          <ArrowRight size={17} aria-hidden />
-        </Link>
-      ))}
-    </section>
+    </div>
   )
 }
 export function HomePage() {

@@ -117,3 +117,24 @@ export function query(data: Record<string, string | number | boolean | undefined
     if (value !== undefined && value !== '') params.set(key, String(value))
   return '?' + params.toString()
 }
+
+/** Replaces legacy technical identifiers with names from the authorized response. */
+export function readableRiskText(
+  text: string,
+  links: ReadonlyMap<string, { title: string; readable: boolean }>,
+) {
+  return text.replace(
+    /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi,
+    (id) => {
+      const task = links.get(id.toLowerCase())
+      return task?.readable ? '«' + task.title + '»' : 'связанная запись'
+    },
+  )
+}
+
+export type TaskStatusTotals = {
+  total: number
+  statuses: Partial<Record<keyof typeof statuses, number>>
+}
+
+export type RiskOverview = Pick<RiskFeed, 'total' | 'analysis'>

@@ -1,5 +1,5 @@
 import { usePagedResource } from '../../hooks/usePagedResource'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { BackLink, RelatedTask, TaskCode } from '../../components/projects/TaskList'
 import { useSearchParams } from 'react-router-dom'
 import { useAppLayout } from '../../layouts/useAppLayout'
@@ -9,9 +9,10 @@ import { useProjectPath, useMutation } from '../../hooks/useWorkspace'
 import { Workspace, Load, LoadMore } from '../../components/projects/Workspace'
 import { Button } from '../../components/ui/Button'
 import { AnalysisStatus } from '../../components/projects/AnalysisStatus'
+import { RiskBadges } from '../../components/projects/RiskBadges'
+import { readableRiskText } from '../../api/workspace'
 import { CircleAlert, Clock3 } from 'lucide-react'
 
-const RISK_REFRESH_INTERVAL_MS = 300000
 const RISK_STALE_AFTER_MS = 86400000
 
 function mergeRisks(previous: RiskFeed, next: RiskFeed): RiskFeed {
@@ -35,21 +36,11 @@ export function Risks({ task, focus }: { task?: string; focus?: string }) {
     mergeRisks,
   )
   const action = useMutation()
+  const [now, setNow] = useState(Date.now)
   const data = result.data
   const selected = data?.items.find((r) => r.id === focus)
   const ordered =
     selected && data ? [selected, ...data.items.filter((r) => r !== selected)] : data?.items
-  const [now, refreshTime] = useState(Date.now)
-  const reload = result.reload
-  useEffect(() => {
-    const timer = setInterval(() => {
-      if (!document.hidden) {
-        refreshTime(Date.now())
-        reload()
-      }
-    }, RISK_REFRESH_INTERVAL_MS)
-    return () => clearInterval(timer)
-  }, [reload])
   const time = data?.analysis.analyzedAt
   const links = new Map(data?.links.map((l) => [l.id, l]))
   if (!p?.role) return <p>Риски доступны участникам проекта.</p>
@@ -67,7 +58,14 @@ export function Risks({ task, focus }: { task?: string; focus?: string }) {
             </small>
           )}
         </div>
-        <Button secondary disabled={result.loading} onClick={result.reload}>
+        <Button
+          secondary
+          disabled={result.loading}
+          onClick={() => {
+            setNow(Date.now())
+            result.reload()
+          }}
+        >
           Обновить
         </Button>
       </div>
@@ -157,36 +155,35 @@ export function Risks({ task, focus }: { task?: string; focus?: string }) {
         </p>
       )}
       {ordered?.map((r) => (
-        <article key={r.id} className="panel tc-card tc-page-item" data-selected={r.id === focus}>
-          <div className="tc-row">
-            <span className={'tc-level ' + r.severity}>{levels[r.severity]} критичность</span>
-            <div className="tc-row">
-              <span className="tc-status" data-status={r.current ? r.status : 'ARCHIVE'}>
-                {!r.current && 'Архив · '}
-                {riskStatuses[r.status]}
-              </span>
-              <small>{date(r.lastDetectedAt, p.timezone)}</small>
-            </div>
+        <article
+          key={r.id}
+          className="panel tc-card risk-card tc-page-item"
+          data-selected={r.id === focus}
+        >
+          <div className="tc-row risk-card-header">
+            <RiskBadges severity={r.severity} status={r.status} current={r.current} />
+            <small>{date(r.lastDetectedAt, p.timezone)}</small>
           </div>
-          <h2>{r.title}</h2>
-          <p>{r.description}</p>
-          <div>
-            <strong>Основания</strong>
+          <h2>{readableRiskText(r.title, links)}</h2>
+          <p>{readableRiskText(r.description, links)}</p>
+          <div className="risk-section">
+            <h3>Основания</h3>
             <ul>
               {r.evidence.map((s, i) => (
-                <li key={i}>{s}</li>
+                <li key={i}>{readableRiskText(s, links)}</li>
               ))}
             </ul>
           </div>
-          <p>
-            <strong>Возможные последствия</strong> · {r.potentialConsequences}
-          </p>
-          <div>
-            <strong>Рекомендации</strong>
+          <div className="risk-section">
+            <h3>Возможные последствия</h3>
+            <p>{readableRiskText(r.potentialConsequences, links)}</p>
+          </div>
+          <div className="risk-section">
+            <h3>Рекомендации</h3>
             <ul>
               {r.recommendations.map((a, i) => (
                 <li key={i}>
-                  {a.title} · {roleLabels[a.responsibleRole]}
+                  {readableRiskText(a.title, links)} · {roleLabels[a.responsibleRole]}
                 </li>
               ))}
             </ul>

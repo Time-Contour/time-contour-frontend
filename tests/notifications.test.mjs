@@ -38,7 +38,12 @@ async function harness(responses) {
         return response
       })
       this.setExport('apiRequest', async (path, options) => {
-        requests.push({ path, method: options?.method || 'GET' })
+        requests.push({
+          path,
+          method: options?.method || 'GET',
+          ...(options?.body ? { body: JSON.parse(JSON.stringify(options.body)) } : {}),
+        })
+        return responses.shift()
       })
     },
     { context },
@@ -52,6 +57,7 @@ async function harness(responses) {
   return {
     load: module.namespace.getNotifications,
     markRead: module.namespace.markNotificationRead,
+    markSeen: module.namespace.markNotificationsSeen,
     merge: module.namespace.mergeNotificationPages,
     requests,
   }
@@ -124,6 +130,18 @@ test('notifications can be marked as read through the authenticated PATCH endpoi
     {
       path: '/api/v1/notifications/notice-1/read',
       method: 'PATCH',
+    },
+  ])
+})
+
+test('visible notifications are marked in one batch with server unread count', async () => {
+  const h = await harness([{ unread: 3 }])
+  assert.equal(await h.markSeen(['notice-1', 'notice-2']), 3)
+  assert.deepEqual(h.requests, [
+    {
+      path: '/api/v1/notifications/read',
+      method: 'PATCH',
+      body: { ids: ['notice-1', 'notice-2'] },
     },
   ])
 })
