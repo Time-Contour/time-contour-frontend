@@ -1,44 +1,196 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, CircleAlert, Clock3, ShieldAlert } from 'lucide-react'
-import { type TaskStatusTotals, type RiskOverview, date, states } from '../../api/workspace'
+import { ArrowUpRight } from 'lucide-react'
+import { type TaskStatusTotals, type RiskOverview, date, levels, states } from '../../api/workspace'
 
-type Segment = { label: string; value: number; tone: string }
-
-function RatioChart({
-  segments,
-  total,
-  label,
-}: {
-  segments: Segment[]
-  total: number
-  label: string
-}) {
+const severityOrder = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] as const
+const taskPlural = new Intl.PluralRules('ru')
+const taskNames = { one: 'задача', few: 'задачи', many: 'задач', other: 'задачи' }
+function taskCount(count: number) {
+  const form = taskPlural.select(count)
   return (
-    <div className="dashboard-ratio">
-      <div
-        className="dashboard-ratio-track"
-        role="img"
-        aria-label={
-          label + ': ' + segments.map((segment) => segment.label + ' ' + segment.value).join(', ')
-        }
-      >
-        {segments
-          .filter((segment) => segment.value > 0)
-          .map((segment) => (
-            <span key={segment.tone} data-tone={segment.tone} style={{ flexGrow: segment.value }} />
-          ))}
+    count +
+    ' ' +
+    (form === 'one' || form === 'few' || form === 'many' ? taskNames[form] : taskNames.other)
+  )
+}
+
+function TaskDistribution({ taskTotals }: { taskTotals: TaskStatusTotals }) {
+  const { statuses: values, total } = taskTotals
+  const completed = (values.COMPLETED ?? 0) + (values.ACCEPTED ?? 0)
+  const groups = [
+    { label: 'Завершены', value: completed, tone: 'complete' },
+    { label: 'В работе', value: values.IN_PROGRESS ?? 0, tone: 'progress' },
+    {
+      label: 'На проверке',
+      value: (values.IN_REVIEW ?? 0) + (values.ON_REVIEW ?? 0),
+      tone: 'review',
+    },
+    {
+      label: 'К выполнению',
+      value: (values.PLANNED ?? 0) + (values.READY ?? 0) + (values.OPEN ?? 0),
+      tone: 'waiting',
+    },
+    { label: 'Заблокированы', value: values.BLOCKED ?? 0, tone: 'blocked' },
+  ]
+  const [picked, pick] = useState<string>()
+  const [hovered, hover] = useState<string>()
+  const active = groups.find((group) => group.tone === (hovered ?? picked))
+  const percent = (value: number) => (total ? (value / total) * 100 : 0)
+  const count = active ? active.value : total
+  const gap = groups.filter((group) => group.value).length > 1 ? 0.65 : 0
+
+  return (
+    <section className="panel dashboard-card">
+      <header>
+        <h2>Состояние задач</h2>
+        <Link to="/tasks" aria-label="К задачам">
+          <ArrowUpRight aria-hidden size={21} />
+        </Link>
+      </header>
+      {total === 0 ? (
+        <p className="chart-empty">Пока нет доступных задач</p>
+      ) : (
+        <>
+          <div className="task-distribution">
+            <div className="task-donut" onPointerLeave={() => hover(undefined)}>
+              <svg viewBox="0 0 200 200" aria-hidden="true">
+                <circle className="donut-track" cx="100" cy="100" r="85" />
+                {groups.map((group, index) => {
+                  if (!group.value) return null
+                  const share = percent(group.value)
+                  const start = percent(
+                    groups.slice(0, index).reduce((sum, item) => sum + item.value, 0),
+                  )
+                  const spacing = Math.min(gap, share / 4)
+                  return (
+                    <circle
+                      key={group.tone}
+                      className="donut-segment"
+                      data-tone={group.tone}
+                      cx="100"
+                      cy="100"
+                      r="85"
+                      pathLength="100"
+                      transform={'rotate(' + (start * 3.6 - 90 + spacing * 1.8) + ' 100 100)'}
+                      strokeDasharray={share - spacing + ' 100'}
+                      data-dim={!!active && active !== group}
+                      onPointerEnter={(event) => {
+                        if (event.pointerType === 'mouse') hover(group.tone)
+                      }}
+                      onClick={() => pick(picked === group.tone ? undefined : group.tone)}
+                    />
+                  )
+                })}
+              </svg>
+              <div className="donut-label">
+                <strong>{active ? Math.round(percent(count)) + '%' : total}</strong>
+                <span>{active ? taskCount(count) : 'Всего задач'}</span>
+              </div>
+            </div>
+            <div className="task-legend" onPointerLeave={() => hover(undefined)}>
+              {groups.map((group) => (
+                <button
+                  type="button"
+                  key={group.tone}
+                  data-tone={group.tone}
+                  aria-pressed={picked === group.tone}
+                  data-active={active === group}
+                  onPointerEnter={(event) => {
+                    if (event.pointerType === 'mouse') hover(group.tone)
+                  }}
+                  onClick={() => pick(picked === group.tone ? undefined : group.tone)}
+                >
+                  <i aria-hidden />
+                  <span>{group.label}</span>
+                  <b>{group.value}</b>
+                  <small>{Math.round(percent(group.value))}%</small>
+                </button>
+              ))}
+            </div>
+          </div>
+          <footer>
+            <span>
+              Выполнено{' '}
+              <b>
+                {completed} из {total}
+              </b>
+            </span>
+            <b>{Math.round(percent(completed))}%</b>
+          </footer>
+        </>
+      )}
+    </section>
+  )
+}
+
+function RiskDistribution({ risks, timezone }: { risks: RiskOverview; timezone: string }) {
+  const { total, analysis, severities } = risks
+  const analyzed = analysis.states.ANALYZED ?? 0
+  const checkedTotal = Object.values(analysis.states).reduce((sum, n) => sum + n, 0)
+  return (
+    <section className="panel dashboard-card">
+      <header>
+        <h2>AI-риски</h2>
+        <Link to="/risks" aria-label="К рискам">
+          <ArrowUpRight aria-hidden size={21} />
+        </Link>
+      </header>
+      <div className="risk-distribution">
+        <div className="risk-count">
+          <strong>{total}</strong>
+          <span>Актуальные риски</span>
+        </div>
+        {total && severities ? (
+          <div className="risk-bars">
+            {severityOrder.map((key) => {
+              const count = severities[key] ?? 0
+              return (
+                <Link
+                  key={key}
+                  to={'/risks?severity=' + key}
+                  data-tone={key}
+                  aria-label={levels[key] + ' критичность, рисков ' + count}
+                >
+                  <span>{levels[key]}</span>
+                  <span className="risk-track">
+                    <i style={{ width: (count / total) * 100 + '%' }} />
+                  </span>
+                  <b>{count}</b>
+                </Link>
+              )
+            })}
+          </div>
+        ) : (
+          <p>{total ? 'Распределение недоступно' : 'Актуальных рисков нет'}</p>
+        )}
       </div>
-      <ul className="dashboard-legend">
-        {segments.map((segment) => (
-          <li key={segment.tone}>
-            <span data-tone={segment.tone} aria-hidden="true" />
-            <span>{segment.label}</span>
-            <b>{segment.value}</b>
-            <small>{total ? Math.round((segment.value / total) * 100) : 0}%</small>
-          </li>
-        ))}
-      </ul>
-    </div>
+      <footer>
+        <span>
+          Просрочено <b>{analysis.overdue}</b>
+        </span>
+        <span>
+          Заблокировано <b>{analysis.blocked}</b>
+        </span>
+      </footer>
+      <details className="analysis-breakdown">
+        <summary>
+          Проверено задач · {analyzed} из {checkedTotal}
+        </summary>
+        <div>
+          {Object.entries(states).map(([key, label]) => (
+            <span key={key}>
+              {label} <b>{analysis.states[key as keyof typeof states] ?? 0}</b>
+            </span>
+          ))}
+          <small>
+            {analysis.analyzedAt
+              ? 'Последняя проверка ' + date(analysis.analyzedAt, timezone)
+              : 'Проверок пока не было'}
+          </small>
+        </div>
+      </details>
+    </section>
   )
 }
 
@@ -53,94 +205,10 @@ export function ProjectDashboard({
   showRisks: boolean
   timezone: string
 }) {
-  const values = taskTotals.statuses
-  const completed = (values.COMPLETED ?? 0) + (values.ACCEPTED ?? 0)
-  const inWork = (values.IN_PROGRESS ?? 0) + (values.IN_REVIEW ?? 0) + (values.ON_REVIEW ?? 0)
-  const blocked = values.BLOCKED ?? 0
-  const waiting = (values.PLANNED ?? 0) + (values.READY ?? 0) + (values.OPEN ?? 0)
-  const segments = [
-    { label: 'Завершены', value: completed, tone: 'complete' },
-    { label: 'В работе и на проверке', value: inWork, tone: 'progress' },
-    { label: 'Открыты и запланированы', value: waiting, tone: 'waiting' },
-    { label: 'Заблокированы', value: blocked, tone: 'blocked' },
-  ]
-  const completion = taskTotals.total ? Math.round((completed / taskTotals.total) * 100) : 0
-  const analysis = risks?.analysis
-  const aiSegments = analysis
-    ? [
-        { label: states.ANALYZED, value: analysis.states.ANALYZED ?? 0, tone: 'complete' },
-        { label: states.PROCESSING, value: analysis.states.PROCESSING ?? 0, tone: 'progress' },
-        { label: states.PENDING, value: analysis.states.PENDING ?? 0, tone: 'waiting' },
-        { label: states.RETRY, value: analysis.states.RETRY ?? 0, tone: 'retry' },
-        { label: states.FAILED, value: analysis.states.FAILED ?? 0, tone: 'blocked' },
-      ]
-    : []
-  const analyzedTotal = aiSegments.reduce((sum, segment) => sum + segment.value, 0)
   return (
     <div className="dashboard-grid">
-      <section className="panel dashboard-card dashboard-tasks">
-        <header className="dashboard-card-heading">
-          <h2>Состояние задач</h2>
-          <Link className="tc-action" to="/tasks">
-            К задачам <ArrowRight size={16} aria-hidden />
-          </Link>
-        </header>
-        <div className="dashboard-task-chart">
-          <div className="dashboard-completion" aria-label={completion + '% задач завершено'}>
-            <div
-              className="dashboard-donut"
-              style={{ '--completion': completion + '%' } as React.CSSProperties}
-            >
-              <div>
-                <strong>{completion}%</strong>
-                <small>завершено</small>
-              </div>
-            </div>
-            <p>
-              <b>{completed}</b> из {taskTotals.total} задач
-            </p>
-          </div>
-          <RatioChart segments={segments} total={taskTotals.total} label="Распределение задач" />
-        </div>
-      </section>
-      {showRisks && risks && analysis && (
-        <section className="panel dashboard-card">
-          <header className="dashboard-card-heading">
-            <h2>AI-риски</h2>
-            <Link className="tc-action" to="/risks">
-              К рискам <ArrowRight size={16} aria-hidden />
-            </Link>
-          </header>
-          <div className="dashboard-risk-metrics">
-            <div>
-              <ShieldAlert size={18} aria-hidden />
-              <strong>{risks.total}</strong>
-              <span>Актуальные риски</span>
-            </div>
-            <div>
-              <Clock3 size={18} aria-hidden />
-              <strong>{analysis.overdue}</strong>
-              <span>Просрочено</span>
-            </div>
-            <div>
-              <CircleAlert size={18} aria-hidden />
-              <strong>{analysis.blocked}</strong>
-              <span>Заблокировано</span>
-            </div>
-          </div>
-          <h3>Проверка задач</h3>
-          <RatioChart
-            segments={aiSegments}
-            total={analyzedTotal}
-            label="Состояние AI-анализа проекта"
-          />
-          <small className="muted">
-            {analysis.analyzedAt
-              ? 'Последняя проверка ' + date(analysis.analyzedAt, timezone)
-              : 'Проверок пока не было'}
-          </small>
-        </section>
-      )}
+      <TaskDistribution taskTotals={taskTotals} />
+      {showRisks && risks && <RiskDistribution risks={risks} timezone={timezone} />}
     </div>
   )
 }

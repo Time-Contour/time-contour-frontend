@@ -14,14 +14,14 @@
   width: 26px;
   height: 35px;
 }
-.brand svg path:nth-child(1),
-.brand svg path:nth-child(3) {
+.brand-mark path:nth-child(1),
+.brand-mark path:nth-child(3) {
   fill: var(--brand-green);
 }
-.brand svg path:nth-child(2) {
+.brand-mark path:nth-child(2) {
   fill: var(--brand-light);
 }
-.brand svg path:nth-child(4) {
+.brand-mark path:nth-child(4) {
   fill: var(--brand-dark);
 }
 .button {

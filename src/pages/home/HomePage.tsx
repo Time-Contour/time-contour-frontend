@@ -9,6 +9,7 @@ import {
   useProjectPath,
   useDebounce,
 } from '../../hooks/useWorkspace'
+import { HomeAssistant } from './HomeAssistant'
 import { ProjectDashboard } from './ProjectDashboard'
 import { Network, FileText } from 'lucide-react'
 import {
@@ -89,6 +90,38 @@ function NewProject({ close }: { close: () => void }) {
     </Dialog>
   )
 }
+function ProjectIdentity({ project: p }: { project: ProjectView }) {
+  return (
+    <section className="panel tc-card project-identity">
+      <div className="tc-row">
+        <h2>{p.name}</h2>
+        <span className="muted">{p.code}</span>
+      </div>
+      {p.location && <p>{p.location}</p>}
+      {p.description && (
+        <details className="tc-project-description">
+          <summary>Описание проекта</summary>
+          <p>{p.description}</p>
+        </details>
+      )}
+      <small>
+        {date(p.planStartDate)} — {date(p.planEndDate)} · {p.timezone}
+      </small>
+      <nav className="tc-shortcuts" aria-label="Разделы проекта">
+        {p.role && (
+          <Link className="tc-action" to="/reports">
+            <FileText size={17} aria-hidden /> Отчёты
+          </Link>
+        )}
+        <Link className="tc-action" to="/organization">
+          <Network size={17} aria-hidden />
+          Структура проекта
+        </Link>
+      </nav>
+    </section>
+  )
+}
+
 function Overview() {
   const { selectedProject: p } = useAppLayout()
   const path = useProjectPath()
@@ -97,33 +130,6 @@ function Overview() {
   if (!p) return null
   return (
     <div className="tc-stack project-overview">
-      <section className="panel tc-card project-identity">
-        <div className="tc-row">
-          <h2>{p.name}</h2>
-          <span className="muted">{p.code}</span>
-        </div>
-        {p.location && <p>{p.location}</p>}
-        {p.description && (
-          <details className="tc-project-description">
-            <summary>Описание проекта</summary>
-            <p>{p.description}</p>
-          </details>
-        )}
-        <small>
-          {date(p.planStartDate)} — {date(p.planEndDate)} · {p.timezone}
-        </small>
-        <nav className="tc-shortcuts" aria-label="Разделы проекта">
-          {p.role && (
-            <Link className="tc-action" to="/reports">
-              <FileText size={17} aria-hidden /> Отчёты
-            </Link>
-          )}
-          <Link className="tc-action" to="/organization">
-            <Network size={17} aria-hidden />
-            Структура проекта
-          </Link>
-        </nav>
-      </section>
       <Load state={feed} />
       <Load state={risks} />
       {feed.data && (
@@ -153,6 +159,10 @@ export function HomePage() {
         </div>
       )}
       {open && <NewProject close={() => set(false)} />}
+      <div className="tc-stack overview-tools">
+        <HomeAssistant />
+        {selectedProject && <ProjectIdentity project={selectedProject} />}
+      </div>
       <Workspace>
         <Overview />
       </Workspace>

@@ -35,7 +35,18 @@ export function useResource<T>(url: string | null) {
         if (!c.signal.aborted) store({ url, revision, data })
       })
       .catch((e) => {
-        if (!c.signal.aborted) store({ url, revision, error: message(e) })
+        if (!c.signal.aborted)
+          store((previous) => ({
+            url,
+            revision,
+            data:
+              e instanceof HttpError && [401, 403, 404].includes(e.status)
+                ? undefined
+                : previous?.url === url
+                  ? previous.data
+                  : undefined,
+            error: message(e),
+          }))
       })
     return () => c.abort()
   }, [url, revision])

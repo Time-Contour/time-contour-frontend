@@ -81,6 +81,8 @@ async function check(browser, width) {
     reports = []
   let notificationPageFailed = false
   let unread = 5
+  let chatRequests = 0
+  let savedRisk = { ...risk, id: 'r2', version: 0 }
   const notices = Array.from({ length: 5 }, (_, i) => ({
     id: 'notice-' + i,
     message: 'Уведомление ' + (i + 1),
@@ -216,6 +218,23 @@ async function check(browser, width) {
             maxMessages: 20,
           },
         })
+      if (a.endsWith('/risks') && url.searchParams.get('severity') === 'HIGH') {
+        const secondPage = url.searchParams.get('page') === '1'
+        return r.fulfill({
+          json: {
+            ...data.risks,
+            total: 2,
+            items: secondPage ? [savedRisk] : [{ ...risk, version: 0 }],
+          },
+        })
+      }
+      if (a.endsWith('/risks/r2') && req.method() === 'PATCH') {
+        const body = req.postDataJSON()
+        assert.deepEqual(body, { version: 0, status: 'ACKNOWLEDGED' })
+        savedRisk = { ...savedRisk, status: body.status, version: 1 }
+        return r.fulfill({ status: 204 })
+      }
+      if (a.endsWith('/assistant/chat')) chatRequests++
       if (a.endsWith('/assistant/chat'))
         return r.fulfill({
           contentType: 'text/event-stream',
@@ -250,13 +269,19 @@ async function check(browser, width) {
         return r.fulfill({ status: 204 })
       }
       if (a.endsWith('/tasks/summary')) {
-        return r.fulfill({ json: { total: 2, statuses: { IN_PROGRESS: 1, BLOCKED: 1 } } })
+        return r.fulfill({
+          json: {
+            total: 13,
+            statuses: { COMPLETED: 4, IN_PROGRESS: 4, IN_REVIEW: 1, OPEN: 3, BLOCKED: 1 },
+          },
+        })
       }
       if (a.endsWith('/risks/summary')) {
         return r.fulfill({
           json: {
-            total: 1,
-            analysis: { blocked: 1, overdue: 0, analyzedAt: null, states: { ANALYZED: 2 } },
+            severities: { CRITICAL: 1, HIGH: 2, MEDIUM: 3, LOW: 1 },
+            total: 7,
+            analysis: { blocked: 1, overdue: 2, analyzedAt: null, states: { ANALYZED: 13 } },
           },
         })
       }
@@ -482,8 +507,45 @@ async function check(browser, width) {
   await d.getByRole('button', { name: 'Закрыть' }).click()
   await d.waitFor({ state: 'hidden' })
   await p.goto(origin + '/home')
-  await p.getByRole('columnheader', { name: 'Статус' }).waitFor({ state: 'attached' })
+  await p.getByRole('heading', { name: 'Состояние задач' }).waitFor()
+  await size('homeEntry')
+  assert.equal(await p.locator('.donut-segment').count(), 5)
+  await p.getByRole('button', { name: /Заблокированы/ }).click()
+  assert.equal(await p.locator('.donut-label strong').innerText(), '8%')
   await size('home')
+  await p.getByRole('link', { name: /Высокая критичность/ }).click()
+  assert.equal(await p.getByLabel('Критичность', { exact: true }).inputValue(), 'HIGH')
+  await p.getByRole('button', { name: 'Показать ещё', exact: true }).click()
+  const secondStatus = p.locator('.risk-card select').nth(1)
+  await secondStatus.scrollIntoViewIfNeeded()
+  const before = await p.evaluate(() => scrollY)
+  assert.ok(before > 0)
+  await secondStatus.selectOption('ACKNOWLEDGED')
+  await p
+    .locator('.risk-card')
+    .nth(1)
+    .getByText('Учтён', { exact: true })
+    .filter({ visible: true })
+    .first()
+    .waitFor()
+  assert.equal(await p.locator('.risk-card').count(), 2)
+  assert.ok(
+    Math.abs((await p.evaluate(() => scrollY)) - before) < 4,
+    'risk status changed scroll offset',
+  )
+  await p.goto(origin + '/home')
+  const beforeChat = chatRequests
+  await p.getByRole('textbox', { name: 'Вопрос ассистенту' }).fill('Проверь график работ')
+  await p.getByRole('button', { name: 'Отправить вопрос' }).click()
+  await p.getByText('Готово', { exact: false }).waitFor()
+  assert.equal(await p.locator('.assistant-exchange').count(), 1)
+  assert.equal(await p.locator('.assistant-reply .brand-mark').count(), 1)
+  assert.equal(chatRequests, beforeChat + 1)
+  await size('quickReply')
+  await p.goBack()
+  await p.goForward()
+  await p.locator('.assistant-empty').waitFor()
+  assert.equal(chatRequests, beforeChat + 1)
   await p.goto(origin + '/tasks')
   const go = p.getByRole('link', { name: /Перейти к задаче/ }).first()
   await go.waitFor()

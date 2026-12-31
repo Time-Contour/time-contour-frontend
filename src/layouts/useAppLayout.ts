@@ -3,6 +3,8 @@ import type { UserProfile } from '../api/users'
 import type { ProjectView } from '../api/construction'
 
 export type AppLayoutContext = {
+  pendingQuestion: string
+  setPendingQuestion: (value: string) => void
   user: UserProfile | null
   profileLoading: boolean
   profileError: string

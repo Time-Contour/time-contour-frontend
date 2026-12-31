@@ -23,10 +23,18 @@ function mergeRisks(previous: RiskFeed, next: RiskFeed): RiskFeed {
   }
 }
 
-export function Risks({ task, focus }: { task?: string; focus?: string }) {
+export function Risks({
+  task,
+  focus,
+  initialSeverity = '',
+}: {
+  task?: string
+  focus?: string
+  initialSeverity?: string
+}) {
   const path = useProjectPath()
   const { selectedProject: p } = useAppLayout()
-  const [severity, level] = useState('')
+  const [severity, level] = useState(initialSeverity)
   const [status, filter] = useState('')
   const [current, version] = useState(task && focus ? 'true' : '')
   const result = usePagedResource<RiskFeed>(
@@ -217,13 +225,13 @@ export function Risks({ task, focus }: { task?: string; focus?: string }) {
             <label>
               Статус риска
               <select
-                disabled={action.pending}
+                disabled={action.pending || result.loading}
                 value={r.status}
                 onChange={(e) =>
                   void action.save(
                     path + '/risks/' + r.id,
                     'PATCH',
-                    { status: e.target.value },
+                    { status: e.target.value, version: r.version },
                     result.reload,
                     'Статус изменён',
                   )
@@ -245,13 +253,20 @@ export function Risks({ task, focus }: { task?: string; focus?: string }) {
 }
 export function RisksPage() {
   const [params] = useSearchParams()
+  const level = params.get('severity') ?? ''
+  const severity = Object.hasOwn(levels, level) ? level : ''
   const task = params.get('task') || undefined
   const focus = params.get('risk') || undefined
   return (
     <Workspace>
       <div className="tc-stack">
         {task && <BackLink to={'/tasks/' + encodeURIComponent(task)} label="К задаче" />}
-        <Risks key={task} task={task ? encodeURIComponent(task) : undefined} focus={focus} />
+        <Risks
+          key={(task ?? '') + severity}
+          initialSeverity={severity}
+          task={task ? encodeURIComponent(task) : undefined}
+          focus={focus}
+        />
       </div>
     </Workspace>
   )

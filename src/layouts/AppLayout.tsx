@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { profileInitials } from '../api/profile-display'
 import { getProject, getProjects, roleLabels, type ProjectView } from '../api/construction'
@@ -19,6 +19,7 @@ import { NotificationCenter } from '../notifications/NotificationCenter'
 export function AppLayout() {
   const route = useLocation().pathname
   const navigate = useNavigate()
+  const [pendingQuestion, setPendingQuestion] = useState('')
   const assistant = route === '/assistant' || route === '/assistant/'
   const {
     profile: user,
@@ -172,7 +173,7 @@ export function AppLayout() {
     return () => mobile.removeEventListener('change', closeOnDesktop)
   }, [])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     drawer.current?.close()
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [route])
@@ -195,7 +196,8 @@ export function AppLayout() {
             drawer.current?.close()
         }}
         onClose={() => {
-          if (menuButton.current?.getClientRects().length) menuButton.current.focus()
+          if (menuButton.current?.getClientRects().length)
+            menuButton.current.focus({ preventScroll: true })
         }}
       >
         <div className="drawer-inner">
@@ -266,7 +268,7 @@ export function AppLayout() {
         </header>
         <main
           key={
-            assistant
+            assistant || route === '/home' || route === '/home/'
               ? route
               : route + selectedProjectId + selectedProject?.role + selectedProject?.departmentId
           }
@@ -285,7 +287,7 @@ export function AppLayout() {
               {
                 <div className="project-context-bar">
                   <label htmlFor="active-project">Объект</label>
-                  {projectLoading ? (
+                  {projectLoading && !projects.length ? (
                     <span className="muted">Загружаем проекты…</span>
                   ) : projects.length > 0 ? (
                     <>
@@ -351,6 +353,8 @@ export function AppLayout() {
           )}
           <Outlet
             context={{
+              pendingQuestion,
+              setPendingQuestion,
               user,
               profileLoading,
               profileError,

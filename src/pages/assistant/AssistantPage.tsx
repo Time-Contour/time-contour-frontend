@@ -7,6 +7,7 @@ import {
   streamAssistantReply,
   type AssistantTurn,
 } from '../../api/assistant'
+import { BrandMark } from '../../components/brand/Logo'
 import { Icon } from '../../components/ui/Icon'
 import { useAppLayout } from '../../layouts/useAppLayout'
 import { useGenerationQuota } from '../../hooks/useGenerationQuota'
@@ -23,10 +24,11 @@ type Exchange = {
 }
 
 export function AssistantPage() {
-  const { notify } = useAppLayout()
+  const { notify, pendingQuestion, setPendingQuestion } = useAppLayout()
   const { label, exhausted, refresh, usage } = useGenerationQuota()
   const [exchanges, setExchanges] = useState<Exchange[]>([])
-  const [prompt, setPrompt] = useState('')
+  const [prompt, setPrompt] = useState(pendingQuestion)
+  const autoSubmit = useRef(Boolean(pendingQuestion))
   const controller = useRef<AbortController | null>(null)
   const conversation = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
@@ -53,10 +55,27 @@ export function AssistantPage() {
     [],
   )
 
+  // Передаём вопрос только в памяти вкладки. Повторный вход в чат не повторяет генерацию.
+  useEffect(() => {
+    if (pendingQuestion) setPendingQuestion('')
+  }, [pendingQuestion, setPendingQuestion])
+
+  useEffect(() => {
+    if (!autoSubmit.current || !usage) return
+    autoSubmit.current = false
+    if (exhausted || prompt.length > usage.maxMessageCharacters) return
+    input.current?.form?.requestSubmit()
+  }, [usage, exhausted, prompt])
+
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const question = prompt.trim()
     if (!question || controller.current || exhausted || !usage) return
+    autoSubmit.current = false
+    if (question.length > usage.maxMessageCharacters) {
+      notify('Сократите вопрос до ' + usage.maxMessageCharacters + ' символов.')
+      return
+    }
     const active = new AbortController()
     controller.current = active
     follow.current = true
@@ -104,7 +123,7 @@ export function AssistantPage() {
   return (
     <section className="assistant-page" aria-labelledby="assistant-heading">
       <header className="assistant-intro">
-        <Icon name="sparkles" size={23} />
+        <BrandMark />
         <div>
           <h1 id="assistant-heading">AI-ассистент</h1>
           <span
@@ -157,6 +176,7 @@ export function AssistantPage() {
             ) : (
               <PromptExample
                 onChoose={(example) => {
+                  autoSubmit.current = false
                   setPrompt(example)
                   input.current?.focus()
                 }}
@@ -171,7 +191,7 @@ export function AssistantPage() {
                 {question}
               </p>
               <div className="assistant-reply">
-                <Icon name="sparkles" size={18} />
+                <BrandMark />
                 <div>
                   <p>
                     <span className="sr-only">Ассистент: </span>
@@ -192,7 +212,10 @@ export function AssistantPage() {
           id="assistant-prompt"
           ref={input}
           value={prompt}
-          onChange={(event) => setPrompt(event.target.value)}
+          onChange={(event) => {
+            autoSubmit.current = false
+            setPrompt(event.target.value)
+          }}
           placeholder={exhausted ? 'Лимит исчерпан' : 'Напишите вопрос…'}
           rows={1}
           maxLength={usage?.maxMessageCharacters ?? questionLimit}

@@ -347,3 +347,16 @@
     animation: none;
   }
 }
+
+.assistant-intro > .brand-mark {
+  width: 23px;
+  height: 30px;
+}
+.assistant-reply > .brand-mark {
+  width: 17px;
+  height: 23px;
+  margin-top: 1px;
+}
+.assistant-exchange {
+  animation: content-enter 200ms var(--ease-out) backwards;
+}

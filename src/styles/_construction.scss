@@ -143,9 +143,6 @@
     padding: 9px 0;
     font-weight: 600;
   }
-  details[open] > :not(summary) {
-    animation: tc-appear 0.19s var(--ease-out);
-  }
   details[open] > summary {
     margin-bottom: 8px;
   }
@@ -212,7 +209,8 @@
     width: 100%;
     text-align: left;
     padding: 10px;
-    border-bottom: 1px solid var(--line);
+    border: 1px solid var(--line);
+    border-radius: 12px;
     color: var(--text);
     background: transparent;
   }
@@ -253,9 +251,6 @@
   border-radius: var(--radius);
   border: 1px solid var(--line);
   overscroll-behavior: contain;
-}
-.tc-modal[open] {
-  animation: tc-appear 0.19s var(--ease-out);
 }
 .tc-modal::backdrop {
   background: rgb(0 0 0 / 55%);
@@ -310,5 +305,28 @@
   .tc-modal[open],
   .tc details[open] > :not(summary) {
     animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tc details[open] > :not(summary) {
+    animation: tc-appear 180ms var(--ease-out) backwards;
+  }
+  .tc-modal[open] {
+    animation: modal-enter 220ms var(--ease-out) backwards;
+  }
+  .tc-modal[open]::backdrop {
+    animation: backdrop-enter 180ms ease-out backwards;
+  }
+  @keyframes modal-enter {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.985);
+    }
+  }
+  @keyframes backdrop-enter {
+    from {
+      opacity: 0;
+    }
   }
 }

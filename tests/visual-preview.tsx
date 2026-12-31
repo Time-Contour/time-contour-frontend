@@ -104,6 +104,7 @@ window.fetch = async (input, options) => {
   if (url.endsWith('/risks/summary'))
     return Response.json({
       total: 7,
+      severities: { CRITICAL: 1, HIGH: 3, MEDIUM: 2, LOW: 1 },
       analysis: {
         blocked: 1,
         overdue: 2,

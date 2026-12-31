@@ -11,6 +11,7 @@ type State<T> = {
   loading: boolean
   error?: string
   exhausted?: boolean
+  failedPage?: number
 }
 
 function mergePages<T extends Page>(previous: T, next: T): T {
@@ -43,15 +44,15 @@ function pageUrl(url: string, page: number) {
 
 /** Loads successive server pages without losing earlier results. Changes in filters invalidate pending requests. */
 export function usePagedResource<T extends Page>(url: string | null, merge = mergePages<T>) {
-  const [revision, setRevision] = useState(0)
-  const key = url === null ? '' : url + '#' + revision
+  const key = url ?? ''
   const [state, setState] = useState<State<T>>()
   const controller = useRef<AbortController | null>(null)
   const current = state?.key === key ? state : undefined
-  const reload = useCallback(() => setRevision((value) => value + 1), [])
+  const activeKey = useRef(key)
 
   const fetchPage = useCallback(
     async (requestUrl: string, requestKey: string, page: number, previous?: State<T>) => {
+      if (requestKey !== activeKey.current) return
       controller.current?.abort()
       const request = new AbortController()
       controller.current = request
@@ -62,26 +63,43 @@ export function usePagedResource<T extends Page>(url: string | null, merge = mer
         count: previous?.count ?? 0,
         loading: true,
         error: undefined,
+        failedPage: undefined,
       })
       try {
-        const next = await apiRequest<T>(pageUrl(requestUrl, page), { signal: request.signal })
-        if (request.signal.aborted) return
+        // Keep the previous DOM and scroll position until the entire visible range is ready.
+        const lastPage = page === 0 ? (previous?.page ?? 0) : page
+        let data = page === 0 ? undefined : previous?.data
+        let count = page === 0 ? 0 : (previous?.count ?? 0)
+        let exhausted = false
+        let index = page
+        for (;;) {
+          const next = await apiRequest<T>(pageUrl(requestUrl, index), { signal: request.signal })
+          if (request.signal.aborted) return
+          data = data ? merge(data, next) : next
+          count += next.items.length
+          exhausted = next.items.length === 0
+          if (index >= lastPage || exhausted || count >= next.total) break
+          index++
+        }
         setState({
           key: requestKey,
-          page,
-          count: (previous?.count ?? 0) + next.items.length,
-          data: previous?.data ? merge(previous.data, next) : next,
+          page: index,
+          count,
+          data,
           loading: false,
-          exhausted: next.items.length === 0,
+          exhausted,
         })
       } catch (error) {
         if (!request.signal.aborted)
           setState({
-            ...previous,
+            ...(error instanceof HttpError && [401, 403, 404].includes(error.status)
+              ? {}
+              : previous),
             key: requestKey,
             page: previous?.page ?? 0,
             count: previous?.count ?? 0,
             loading: false,
+            failedPage: page,
             error:
               error instanceof HttpError
                 ? error.message
@@ -93,14 +111,19 @@ export function usePagedResource<T extends Page>(url: string | null, merge = mer
   )
 
   useEffect(() => {
+    activeKey.current = key
     if (!url) return
     const timer = setTimeout(() => void fetchPage(url, key, 0), 0)
     return () => {
+      activeKey.current = ''
       clearTimeout(timer)
       controller.current?.abort()
     }
   }, [url, key, fetchPage])
 
+  const reload = useCallback(() => {
+    if (url) void fetchPage(url, key, 0, current)
+  }, [url, key, current, fetchPage])
   const more = !!current?.data && !current.exhausted && current.count < current.data.total
   const loadMore = () => {
     if (url && current?.data && more && !current.loading)
@@ -111,7 +134,7 @@ export function usePagedResource<T extends Page>(url: string | null, merge = mer
     loading: !!url && (!current || current.loading),
     error: current?.error,
     reload,
-    retry: current?.data ? loadMore : reload,
+    retry: current?.data && current.failedPage ? loadMore : reload,
     more,
     loadMore,
   }

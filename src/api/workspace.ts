@@ -75,6 +75,7 @@ export const riskStatuses = {
   RESOLVED: 'Устранён',
 }
 export type Risk = {
+  version: number
   id: string
   taskId: string
   category: string
@@ -137,4 +138,6 @@ export type TaskStatusTotals = {
   statuses: Partial<Record<keyof typeof statuses, number>>
 }
 
-export type RiskOverview = Pick<RiskFeed, 'total' | 'analysis'>
+export type RiskOverview = Pick<RiskFeed, 'total' | 'analysis'> & {
+  severities: Partial<Record<keyof typeof levels, number>>
+}
