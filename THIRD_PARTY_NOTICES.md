@@ -1,5 +1,14 @@
 # Third-party notices
 
+## Inter Variable font
+
+Local font files `src/assets/fonts/inter-cyrillic-wght-normal.woff2` and
+`src/assets/fonts/inter-latin-wght-normal.woff2` are taken from
+`@fontsource-variable/inter` (Inter by Rasmus Andersson).
+
+SIL Open Font License 1.1 — the full license text is stored in
+`src/assets/fonts/Inter-LICENSE.txt`.
+
 ## Ripple-cell loader
 
 Adapted from **alexruix**, “fluffy-starfish-52”, Uiverse:

@@ -1,61 +1,105 @@
-# Контур сроков — AusJobix visual system
+# Контур сроков — дизайн-система
 
-## Direction and provenance
+## Направление
 
-The user-supplied local `AusJobix/` project is the visual source: slate Aurora on an almost-black ground, translucent panels, floating pill navigation, white pill actions and restrained amber, blue and emerald icon accents. This replaces the earlier green screenshot direction. The existing project brand, routes, account operations and backend contract remain in place.
+Premium Enterprise SaaS × Refined Glassmorphism. Основа визуальной идентичности сохранена:
+тёмный/светлый фон с волнами Aurora, плавающая стеклянная навигационная панель, полупрозрачные
+панели, фирменный зелёный акцент и светлые/тёмные первичные действия. Эволюция затрагивает
+качество исполнения: пропорции, типографику, иерархию поверхностей, композицию страниц,
+визуализацию данных и микровзаимодействия.
 
-The Aurora GLSL comes from AusJobix `components/Aurora.tsx`, with stops `#475569`, `#64748b`, `#475569`, amplitude `1.2`, blend `0.6` and speed `0.8`. `AmbientBackground` renders it with native WebGL2; no OGL, Next.js runtime, analytics or reference-site content is imported. Attribution is recorded in `THIRD_PARTY_NOTICES.md`, including the existing ripple loader. This redesign introduces no shipping raster assets or remote asset dependencies.
+## Источники правды
 
-## Source of truth
+- `src/styles/_tokens.scss` — цвета, типографическая шкала, отступы, радиусы, тени, blur,
+  motion-токены и z-index.
+- `src/styles/_fonts.scss` и `src/assets/fonts/` — локальный вариативный Inter (кириллица + латиница).
+- `src/styles/_components.scss` — кнопки, поля, панели, уведомления, раскрывающиеся секции.
+- `src/styles/_layout.scss` — верхняя панель, заголовок страницы, диалоги, поиск, боковое меню.
+- `src/styles/_home.scss`, `_task-list.scss`, `_reports.scss`, `_profile.scss`, `_assistant.scss`,
+  `_auth.scss` — поверхности разделов.
+- `src/hooks/usePresence.ts` — удержание условно смонтированных диалогов до завершения exit-анимации.
+- `src/components/background/AmbientBackground.tsx` — WebGL2 Aurora; цвета темы обновляются без
+  пересоздания контекста.
 
-- `src/styles/_tokens.scss`: theme colors, type sizes, panel radius and control dimensions.
-- `src/styles/_layout.scss`: floating navigation, centered content, Aurora presentation, drawer and search dialog.
-- `src/styles/_profile.scss`: merged account overview, tabs, account actions and responsive layouts.
-- `src/styles/_auth.scss`, `_components.scss`, `_home.scss` and `_workspace.scss`: forms, controls and route surfaces.
-- `src/components/background/aurora-shaders.ts` and `AmbientBackground.tsx`: shader and renderer.
+## Темы и поверхности
 
-## Theme and type
+| Токен                | Тёмная тема                 | Светлая тема             |
+| -------------------- | --------------------------- | ------------------------ |
+| Фон                  | `#050507`                   | `#f1f4f8`                |
+| Панель (`--surface`) | `rgb(21 23 29 / 64%)`       | `rgb(255 255 255 / 72%)` |
+| Плотная поверхность  | `rgb(24 26 33 / 84%)`       | `rgb(255 255 255 / 88%)` |
+| Навигация            | `rgb(20 22 28 / 66%)`       | `rgb(255 255 255 / 68%)` |
+| Основной текст       | `#f7f8fa`                   | `#141821`                |
+| Вторичный текст      | `#cfd3dc`                   | `#3d4556`                |
+| Приглушённый текст   | `#9ea5b4`                   | `#5a6375`                |
+| Линия                | `rgb(255 255 255 / 10%)`    | `rgb(15 23 42 / 10%)`    |
+| Primary action       | `#f4f5f7` / текст `#111216` | `#1f2430` / текст `#fff` |
+| Фокус                | `#86d3ad`                   | `#116b4b`                |
 
-| Token               | Dark         | Light            |
-| ------------------- | ------------ | ---------------- |
-| Background          | `#050507`    | `#f5f6f9`        |
-| Shell               | `#0c0d10`    | `#ffffff`        |
-| Panel               | white at 6%  | white at 76%     |
-| Raised surface      | `#24262d`    | `#e7eaf0`        |
-| Main text           | `#fafafa`    | `#17191f`        |
-| Secondary text      | `#d3d5dc`    | `#424855`        |
-| Muted text          | `#a9adb9`    | `#485364`        |
-| Rule                | white at 12% | `#1e293b` at 15% |
-| Control border      | `#626773`    | `#9098a7`        |
-| Primary action      | `#fafafa`    | `#20232b`        |
-| Primary action text | `#111216`    | `#ffffff`        |
+Стеклянные поверхности используют blur 14px (панели), 20px (навигация), 24px (поповеры),
+тонкую границу, верхний внутренний блик и мягкую тень. Для браузеров без `backdrop-filter`
+предусмотрен плотный fallback. Модальные окна намеренно не используют `backdrop-filter`,
+чтобы фиксированные уведомления внутри них сохраняли позиционирование относительно viewport.
 
-Panels use a 16px radius, a 1px rule and 12px backdrop blur. Navigation uses 20px blur; dialogs use 24px blur. Primary actions and segmented controls use pill shapes. Green remains in the existing brand and semantic icon accents; it is no longer the main action color.
+Семантические цвета: успех/завершение — фирменный зелёный, работа/в процессе — синий,
+проверка — бирюзовый, ожидание — серый, блокировка/критичность — красный, предупреждение — янтарный.
+Формы статусов и рисков различаются иконкой и текстом, а не только цветом.
 
-The font stack is Inter, Segoe UI, sans-serif, without a new remote font dependency. Inter is declared as in the reference, but neither source bundles its font files; external font download was unavailable, so the current rendering uses a system fallback. Tokens are 13px captions, 14px small text, 15px body and 20px section headings at the default root size; page headings scale from 30px to 42px. Icons use existing Lucide components. Buttons use a 44px minimum height. Coarse-pointer rules give header search, avatar and theme buttons 44px targets and 44px drawer navigation targets.
+## Типографика
 
-## Composition and responsive behavior
+Локальный вариативный Inter Variable (100–900), подключены только кириллический и латинский
+сабсеты. Базовая шкала: 13px подписи, 14px малый текст, 15px основной, 17px заголовки карточек,
+18px секции, 28–34px заголовок страницы. Числа, даты, проценты и коды используют
+`font-variant-numeric: tabular-nums`; коды задач — моноширинный стек. Заголовки — 620–650,
+основной текст — 430–450, акцентные подписи — 540–600.
 
-The desktop topbar floats 24px from the top, at 95% viewport width capped at 1200px, aligned with the content width. Main content is capped at 1200px with 32px side clearance and starts at 136px. At 1180px and below, desktop links become a native modal drawer. At 600px and below, the topbar moves to 12px, content clearance becomes 16px and the theme control moves into the drawer.
+## Композиция и адаптивность
 
-Profile starts with its page heading and pill tabs. The overview combines initials, name, email and a fixed employee interface badge with read-only personal data in one main panel. A 340px side panel contains password and email actions. The side panel becomes 300px at 1000px, then stacks beneath the main panel at 820px. Other profile tabs use a single column capped at 920px. Redundant explanatory captions are omitted. The edit action remains at the trailing edge of the main panel footer; password and email changes open the existing account editor.
+Контентная область ограничена 1200px; верхняя панель — 60px высотой на расстоянии 16px от края.
+Заголовок страницы, хлебные крошки и переключатель объекта объединены в одну строку на desktop;
+на мобильных переключатель занимает отдельную строку под заголовком. Переключатель объекта
+показывается только в проектных разделах и скрыт в личном кабинете и AI-ассистенте.
 
-Long identity strings wrap. At 600px and below, the identity header uses a 52px avatar beside the name, then full-width email and employee badge rows. Names longer than 36 characters occupy their own full-width row, with the badge beside the avatar. First and last names stay paired in a two-column definition list. Tab icons hide below 380px while text labels remain visible at 320px. Login and registration use the same background, glass panels and primary actions, with a two-column introduction/form composition that collapses at 900px. Registration names stack at 480px.
+Брейкпоинты: 1180px — переход навигации в боковое меню; 900px — одноколоночные обзоры;
+860px — одноколоночный профиль; 760px — одноколоночные карточки рисков; 600px — мобильная
+верхняя панель, компактные отступы, полноширинные действия в формах и дереве структуры;
+контейнерные запросы управляют таблицей задач и аналитическими карточками.
 
-## Interaction and product constraints
+## Motion
 
-At 600px and below, the profile overview hides its repeated personal-data heading, definition list and view-only note. The identity header retains the full name, email and employee badge; the edit button remains directly below it. Desktop retains the full definition list. Profile editing continues to expose first and last names separately in the existing form.
+Токены: `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)`,
+`--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1)`,
+`--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1)`,
+`--duration-fast: 120ms`, `--duration-base: 180ms`, `--duration-slow: 240ms`.
+Анимируются преимущественно `transform` и `opacity`, а также цвета/границы. `transition: all`
+и `scale(0)` не используются. Кнопки отвечают на нажатие масштабом 0.98, hover-эффекты
+включены только при `(hover: hover) and (pointer: fine)`.
 
-The theme preference persists in localStorage. Workspace spacing is fixed; there is no spacing preference, hook or alternate spacing stylesheet. Search opens through its button or Ctrl/Cmd+K and filters existing navigation destinations. Native dialog-based search, navigation and account editing preserve keyboard and Escape behavior. Focus-visible outlines, a skip link and reduced-motion handling remain implemented.
+Диалоги, боковое меню, поиск, уведомления и toast имеют согласованные enter/exit-переходы.
+Условно смонтированные диалоги удерживаются в DOM через `usePresence` до завершения закрытия;
+фокус возвращается на элемент-триггер после `dialog.close()`. Раскрывающиеся `details`
+анимируют высоту через `::details-content` и `interpolate-size` с прогрессивным fallback.
+Индикатор вкладок личного кабинета и переключатель темы перемещаются через
+`transform`/`width` с сильной ease-out кривой.
 
-Aurora draws at a maximum of 30fps with device pixel ratio capped at 1.5. It pauses while the document is hidden and renders a static frame for reduced motion. Without WebGL2 or a working shader, the background retains its CSS ground and radial fallback. Light mode has its own animated blue/teal ribbons (#7aa6c7, #7fc8c0, #8ca9c6), with alpha capped at 0.52. Its canvas renders at full opacity with normal blending; muted light text is darkened to #485364 for legibility over the waves. Content enters over 400ms; profile content uses 340ms; reduced motion disables CSS transitions and animations.
+Для `prefers-reduced-motion: reduce` отключаются пространственные сдвиги, масштабирование и
+декоративные циклы; сохраняются короткие (120ms) переходы цвета и прозрачности.
 
-The real backend supplies profile data through `GET /api/v1/users/me` at `http://localhost:8080`. Authentication still uses one two-hour access JWT in localStorage without a refresh token. The frontend does not add session timestamps, fabricated profile data, email-delivery claims or security guarantees. Password and email changes require the current password. The employee badge is interface wording, not authorization evidence; the profile response has no role field. Public registration does not select a role. Work sections retain their existing development placeholders.
+## Доступность и поведение
 
-## Verification boundaries
+Фокус-кольцо `2px solid var(--focus-ring)` с отступом 2px; поля и селекты дополнительно получают
+мягкое кольцо вокруг границы. Нативные `dialog` обеспечивают захват фокуса и закрытие по Escape;
+отмена во время сохранения блокируется. Интерактивные цели на coarse-pointer — не менее 44px.
+Загрузка, ошибка и пустые состояния имеют текстовые подписи и `role="status"`/`role="alert"`.
+Таблицы сохраняют семантику `table`/`th scope`; заголовки идут последовательно от `h1` страницы.
+Сообщения об ошибках выводятся под соответствующими формами и в toast; подтверждения успеха
+появляются только после ответа сервера.
 
-`tests/visual-preview.tsx` provides development-only interface fixtures: token storage and fetch are replaced in memory, and requests do not reach the live backend. Those fixtures are for appearance and interaction review and do not add production data. The production build, ESLint, all 12 authentication tests and formatting check pass. Browser checks cover 320px with long identity in light mode, 390px dark mode, home at 1280px, profile and its account dialog at 1440px, and login/registration in both themes. Final captures recheck the 320px light profile with long identity and the 1440px dark profile; all mobile tabs fit, no horizontal overflow was measured. Horizontal overflow was also not observed at 390px. These are implementation browser checks, not independent live visual sign-off. This document does not claim a formal WCAG audit, measured contrast compliance for translucent surfaces, or a completed live-backend end-to-end test. Backend container execution is unavailable in the current environment.
+## Проверки
 
-Shared SiteFooter centers the requested copyright label © 2027 Контур сроков on all workspace routes and login/registration. Dark is the first-visit default, including blocked storage; explicit user theme preferences remain persistent. The head script applies color scheme and browser theme color before React renders. Profile field labels use 14px, values 15px on mobile, and notes 13px. Form inputs use 16px in 44px controls.
-
-The notification panel requests GET /api/v1/notifications every time it opens, using the existing authenticated API client. It shows loading, error/retry, empty and list states; aborted or superseded requests cannot replace the current result. The list and unread count come only from the server response. There is no notification persistence, account-action history, client-side read/clear mutation, cross-tab notification store or browser push. Account edit feedback remains a short-lived toast. Mobile navigation retains search and notifications; the profile remains available in the drawer. Four API tests cover repeat fetching, contract validation, failures and cancellation.
+`npm run lint`, `npm run build`, `npm test` (27 модульных тестов) и `npm run format:check`.
+`node tests/workspace.e2e.cjs` проверяет 6 ширин (360, 390, 768, 1024, 1440, 320), включая
+диалоги, фильтры, отчёты, дерево, риски, toast, AI-ассистента и отсутствие горизонтального
+переполнения. Дополнительно проверены ручные сценарии: закрытие диалогов и drawer с exit-анимацией,
+возврат фокуса, сохранение профиля с ожиданием ответа, вкладки, переключение темы, уведомления,
+отправка сообщения ассистенту и `prefers-reduced-motion`.
