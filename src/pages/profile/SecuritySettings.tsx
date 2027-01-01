@@ -19,7 +19,9 @@ export function SecuritySettings({ user, pending, action }: ActionProps) {
         </div>
       </div>
       <div className="security-setting">
-        <Icon name="lock" size={22} />
+        <span className="setting-icon" aria-hidden="true">
+          <Icon name="lock" size={20} />
+        </span>
         <div>
           <h3>Пароль</h3>
           <p>Выберите надёжный пароль, который не используете в других сервисах.</p>
@@ -30,7 +32,9 @@ export function SecuritySettings({ user, pending, action }: ActionProps) {
         </Button>
       </div>
       <div className="security-setting">
-        <Icon name="mail" size={22} />
+        <span className="setting-icon" aria-hidden="true">
+          <Icon name="mail" size={20} />
+        </span>
         <div>
           <h3>Электронная почта</h3>
           <p className="break-anywhere">{user?.email || 'Адрес не указан'}</p>

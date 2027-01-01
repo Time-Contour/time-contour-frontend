@@ -1,14 +1,35 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { deleteCurrentUser } from '../../api/users'
 import { logout } from '../../auth/session'
 import { Button } from '../../components/ui/Button'
+import { DIALOG_EXIT_MS } from '../../hooks/usePresence'
 
 export function DeleteAccount() {
   const dialog = useRef<HTMLDialogElement>(null)
   const cancelButton = useRef<HTMLButtonElement>(null)
   const submitting = useRef(false)
+  const timer = useRef<number | undefined>(undefined)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
+  const [closing, setClosing] = useState(false)
+
+  useEffect(
+    () => () => {
+      if (timer.current) window.clearTimeout(timer.current)
+      if (dialog.current?.open) dialog.current.close()
+    },
+    [],
+  )
+
+  const requestClose = () => {
+    const element = dialog.current
+    if (!element?.open || pending || closing) return
+    setClosing(true)
+    timer.current = window.setTimeout(() => {
+      if (element.open) element.close()
+      setClosing(false)
+    }, DIALOG_EXIT_MS)
+  }
 
   return (
     <div className="delete-account">
@@ -20,6 +41,8 @@ export function DeleteAccount() {
         secondary
         className="button-danger"
         onClick={() => {
+          if (timer.current) window.clearTimeout(timer.current)
+          setClosing(false)
           setError('')
           dialog.current?.showModal()
           cancelButton.current?.focus()
@@ -32,8 +55,17 @@ export function DeleteAccount() {
         className="account-editor delete-account-dialog"
         aria-labelledby="delete-account-title"
         aria-describedby="delete-account-description"
+        data-closing={closing ? 'true' : undefined}
         onCancel={(event) => {
-          if (submitting.current) event.preventDefault()
+          event.preventDefault()
+          if (!submitting.current) requestClose()
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) requestClose()
+        }}
+        onClose={() => {
+          if (timer.current) window.clearTimeout(timer.current)
+          setClosing(false)
         }}
       >
         <form
@@ -73,7 +105,7 @@ export function DeleteAccount() {
               type="button"
               className="button button-secondary"
               disabled={pending}
-              onClick={() => dialog.current?.close()}
+              onClick={requestClose}
             >
               Отмена
             </button>

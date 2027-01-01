@@ -5,6 +5,8 @@ import { apiRequest } from '../../api/client'
 import type { UserProfile } from '../../api/users'
 import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
+import { DIALOG_EXIT_MS } from '../../hooks/usePresence'
+
 type Props = {
   action: AccountAction | null
   user: UserProfile | null
@@ -12,25 +14,58 @@ type Props = {
   saved: () => void
   failed: () => void
 }
+
 export function AccountEditor({ action, user, close, saved, failed }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const timer = useRef<number | undefined>(undefined)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
+  const [closing, setClosing] = useState(false)
+
   useEffect(() => {
-    if (action) dialog.current?.showModal()
-    else dialog.current?.close()
+    const element = dialog.current
+    if (!element) return
+    if (action && !element.open) element.showModal()
+    if (!action && element.open) element.close()
   }, [action])
-  const profile = action === 'UPDATE_PROFILE',
-    password = action === 'UPDATE_PASSWORD'
+
+  useEffect(
+    () => () => {
+      if (timer.current) window.clearTimeout(timer.current)
+      if (dialog.current?.open) dialog.current.close()
+    },
+    [],
+  )
+
+  const requestClose = () => {
+    const element = dialog.current
+    if (!element?.open || pending || closing) return
+    setClosing(true)
+    timer.current = window.setTimeout(() => {
+      if (element.open) element.close()
+      setClosing(false)
+    }, DIALOG_EXIT_MS)
+  }
+
+  const profile = action === 'UPDATE_PROFILE'
+  const password = action === 'UPDATE_PASSWORD'
+
   return (
     <dialog
       ref={dialog}
       className="account-editor"
       aria-labelledby="account-editor-title"
+      data-closing={closing ? 'true' : undefined}
       onCancel={(event) => {
-        if (pending) event.preventDefault()
+        event.preventDefault()
+        if (!pending) requestClose()
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) requestClose()
       }}
       onClose={() => {
+        if (timer.current) window.clearTimeout(timer.current)
+        setClosing(false)
         setError('')
         close()
       }}
@@ -39,15 +74,21 @@ export function AccountEditor({ action, user, close, saved, failed }: Props) {
         <h2 id="account-editor-title">
           {profile ? 'Редактировать профиль' : password ? 'Изменить пароль' : 'Изменить почту'}
         </h2>
-        <button className="icon-button" disabled={pending} aria-label="Закрыть" onClick={close}>
-          <Icon name="close" />
+        <button
+          type="button"
+          className="icon-button"
+          disabled={pending}
+          aria-label="Закрыть"
+          onClick={requestClose}
+        >
+          <Icon name="close" size={18} />
         </button>
       </div>
       <form
-        key={action}
+        key={action ?? 'closed'}
         onSubmit={async (event) => {
           event.preventDefault()
-          if (pending) return
+          if (pending || !action) return
           const values = new FormData(event.currentTarget)
           setPending(true)
           setError('')
@@ -78,7 +119,7 @@ export function AccountEditor({ action, user, close, saved, failed }: Props) {
                 },
               })
             saved()
-            close()
+            requestClose()
           } catch (cause) {
             setError(cause instanceof Error ? cause.message : 'Не удалось сохранить изменения.')
             failed()
@@ -111,7 +152,7 @@ export function AccountEditor({ action, user, close, saved, failed }: Props) {
                 />
               </label>
             </>
-          ) : (
+          ) : action ? (
             <>
               {!password && (
                 <label className="field">
@@ -151,15 +192,17 @@ export function AccountEditor({ action, user, close, saved, failed }: Props) {
                 </label>
               )}
             </>
-          )}
+          ) : null}
           {error && (
             <p className="notice notice-error" role="alert">
               {error}
             </p>
           )}
-          <Button type="submit" disabled={pending}>
-            {pending ? 'Сохранение…' : 'Сохранить'}
-          </Button>
+          <div className="account-editor-actions">
+            <Button type="submit" disabled={pending || !action}>
+              {pending ? 'Сохранение…' : 'Сохранить'}
+            </Button>
+          </div>
         </fieldset>
       </form>
     </dialog>

@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { profileInitials } from '../api/profile-display'
 import { getProject, getProjects, roleLabels, type ProjectView } from '../api/construction'
-import { navigation, pageTitle } from '../app/navigation'
+import { pageTitle } from '../app/navigation'
 import { logout } from '../auth/session'
 import { Logo } from '../components/brand/Logo'
 import { SiteFooter } from '../components/brand/SiteFooter'
+import { PrimaryNavigation } from './PrimaryNavigation'
 import { useUserProfile } from '../hooks/useUserProfile'
+import { DIALOG_EXIT_MS } from '../hooks/usePresence'
 import { Sidebar } from './Sidebar'
 import { Icon } from '../components/ui/Icon'
 import { LoadMoreButton } from '../components/ui/LoadMoreButton'
@@ -16,11 +18,18 @@ import { NavigationSearch } from './NavigationSearch'
 import { Toast, type Notice } from '../components/ui/Toast'
 import { NotificationCenter } from '../notifications/NotificationCenter'
 
+const PROJECT_ROUTES = ['/home', '/tasks', '/risks', '/reports', '/organization']
+
+function isProjectRoute(path: string) {
+  return PROJECT_ROUTES.some((prefix) => path === prefix || path.startsWith(prefix + '/'))
+}
+
 export function AppLayout() {
   const route = useLocation().pathname
   const navigate = useNavigate()
   const [pendingQuestion, setPendingQuestion] = useState('')
   const assistant = route === '/assistant' || route === '/assistant/'
+  const projectScoped = isProjectRoute(route)
   const {
     profile: user,
     loading: profileLoading,
@@ -43,6 +52,37 @@ export function AppLayout() {
   const refreshingProjects = useRef(false)
   const drawer = useRef<HTMLDialogElement>(null)
   const menuButton = useRef<HTMLButtonElement>(null)
+  const [drawerClosing, setDrawerClosing] = useState(false)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const drawerTimer = useRef<number | undefined>(undefined)
+  const drawerClosingRef = useRef(false)
+
+  const closeDrawer = useCallback(() => {
+    const element = drawer.current
+    if (!element?.open || drawerClosingRef.current) return
+    drawerClosingRef.current = true
+    setDrawerClosing(true)
+    drawerTimer.current = window.setTimeout(() => {
+      if (element.open) element.close()
+      drawerClosingRef.current = false
+      setDrawerClosing(false)
+    }, DIALOG_EXIT_MS)
+  }, [])
+
+  useEffect(
+    () => () => {
+      if (drawerTimer.current) window.clearTimeout(drawerTimer.current)
+    },
+    [],
+  )
+
+  const openDrawer = () => {
+    if (drawerTimer.current) window.clearTimeout(drawerTimer.current)
+    drawerClosingRef.current = false
+    setDrawerClosing(false)
+    setDrawerOpen(true)
+    drawer.current?.showModal()
+  }
 
   const latestLoad = useRef(0)
   const loadProjects = useCallback(async (userId: string) => {
@@ -56,7 +96,7 @@ export function AppLayout() {
       let count = response.items.length
       let total = response.total
       let page = 0
-      // Refresh only the pages that the user has already opened.
+      // Обновляем только те страницы, которые пользователь уже открывал.
       while (page < loadedProjectPage.current && count < total) {
         const next = await getProjects(userId, page + 1)
         if (sequence !== latestLoad.current) return
@@ -66,7 +106,7 @@ export function AppLayout() {
         total = next.total
         items.push(...next.items)
       }
-      // Keep the selected object available even when it is outside the first page.
+      // Выбранный объект остаётся доступным, даже если он вне первой страницы.
       const current = selectedRef.current
       if (current && !items.some((project) => project.id === current)) {
         const selected = await getProject(current).catch(() => null)
@@ -167,14 +207,27 @@ export function AppLayout() {
   useEffect(() => {
     const mobile = window.matchMedia('(max-width: 1180px)')
     const closeOnDesktop = () => {
-      if (!mobile.matches) drawer.current?.close()
+      if (!mobile.matches) {
+        if (drawerTimer.current) window.clearTimeout(drawerTimer.current)
+        drawerClosingRef.current = false
+        setDrawerClosing(false)
+        setDrawerOpen(false)
+        drawer.current?.close()
+      }
     }
     mobile.addEventListener('change', closeOnDesktop)
     return () => mobile.removeEventListener('change', closeOnDesktop)
   }, [])
 
   useLayoutEffect(() => {
-    drawer.current?.close()
+    const element = drawer.current
+    if (element?.open) {
+      if (drawerTimer.current) window.clearTimeout(drawerTimer.current)
+      drawerClosingRef.current = false
+      element.close()
+      setDrawerClosing(false)
+      setDrawerOpen(false)
+    }
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [route])
 
@@ -188,14 +241,23 @@ export function AppLayout() {
         ref={drawer}
         className="mobile-drawer"
         aria-label="Меню навигации"
+        data-closing={drawerClosing ? 'true' : undefined}
+        onCancel={(event) => {
+          event.preventDefault()
+          closeDrawer()
+        }}
         onClick={(event) => {
           if (
             event.target === event.currentTarget ||
             (event.target instanceof Element && event.target.closest('a'))
           )
-            drawer.current?.close()
+            closeDrawer()
         }}
         onClose={() => {
+          if (drawerTimer.current) window.clearTimeout(drawerTimer.current)
+          drawerClosingRef.current = false
+          setDrawerClosing(false)
+          setDrawerOpen(false)
           if (menuButton.current?.getClientRects().length)
             menuButton.current.focus({ preventScroll: true })
         }}
@@ -204,7 +266,7 @@ export function AppLayout() {
           <button
             className="icon-button drawer-close"
             aria-label="Закрыть меню"
-            onClick={() => drawer.current?.close()}
+            onClick={closeDrawer}
           >
             <Icon name="close" />
           </button>
@@ -224,25 +286,17 @@ export function AppLayout() {
           <button
             ref={menuButton}
             className="icon-button mobile-menu-button"
-            onClick={() => drawer.current?.showModal()}
+            onClick={openDrawer}
             aria-label="Открыть меню"
+            aria-haspopup="dialog"
+            aria-expanded={drawerOpen}
           >
             <Icon name="menu" />
           </button>
           <Link className="topbar-brand" to="/home">
             <Logo />
           </Link>
-          <nav className="desktop-navigation" aria-label="Основная навигация">
-            {[...navigation, { path: '/profile', label: 'Кабинет' }].map((item) => (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                className={({ isActive }) => (isActive ? 'is-active' : '')}
-              >
-                {item.label}
-              </NavLink>
-            ))}
-          </nav>
+          <PrimaryNavigation />
           <div className="topbar-end">
             <NavigationSearch />
             <NotificationCenter onError={notify} />
@@ -277,14 +331,24 @@ export function AppLayout() {
           tabIndex={-1}
         >
           {!assistant && (
-            <>
-              <div className="workspace-context">
-                <Icon name="home" size={14} />
-                Контур сроков
-                <Icon name="chevron" size={12} />
-                <span>{pageTitle(route)}</span>
+            <header className="page-header">
+              <div className="page-header-main">
+                <nav className="workspace-context" aria-label="Навигационная цепочка">
+                  <Icon name="home" size={14} />
+                  Контур сроков
+                  <Icon name="chevron" size={12} />
+                  <span>{pageTitle(route)}</span>
+                </nav>
+                <div className="page-heading">
+                  <div>
+                    <h1>{pageTitle(route)}</h1>
+                    {route === '/profile' && (
+                      <p>Личные данные, безопасность и настройки вашего аккаунта.</p>
+                    )}
+                  </div>
+                </div>
               </div>
-              {
+              {projectScoped && (
                 <div className="project-context-bar">
                   <label htmlFor="active-project">Объект</label>
                   {projectLoading && !projects.length ? (
@@ -331,16 +395,8 @@ export function AppLayout() {
                     </button>
                   )}
                 </div>
-              }
-              <div className="page-heading">
-                <div>
-                  <h1>{pageTitle(route)}</h1>
-                  {route === '/profile' && (
-                    <p>Личные данные, безопасность и настройки вашего аккаунта.</p>
-                  )}
-                </div>
-              </div>
-            </>
+              )}
+            </header>
           )}
           {profileError && (
             <div className="notice notice-error profile-error" role="alert">

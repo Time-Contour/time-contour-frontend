@@ -204,57 +204,59 @@ export function AssistantPage() {
           ))
         )}
       </div>
-      <form className="assistant-composer" onSubmit={send}>
-        <label className="sr-only" htmlFor="assistant-prompt">
-          Ваш вопрос
-        </label>
-        <textarea
-          id="assistant-prompt"
-          ref={input}
-          value={prompt}
-          onChange={(event) => {
-            autoSubmit.current = false
-            setPrompt(event.target.value)
-          }}
-          placeholder={exhausted ? 'Лимит исчерпан' : 'Напишите вопрос…'}
-          rows={1}
-          maxLength={usage?.maxMessageCharacters ?? questionLimit}
-          readOnly={busy || exhausted}
-          onKeyDown={(event) => {
-            if (
-              event.key === 'Enter' &&
-              !event.shiftKey &&
-              !event.nativeEvent.isComposing &&
-              !window.matchMedia('(pointer: coarse)').matches
-            ) {
-              event.preventDefault()
-              event.currentTarget.form?.requestSubmit()
-            }
-          }}
-        />
-        {busy ? (
-          <button
-            key="stop"
-            type="button"
-            className="button button-secondary"
-            aria-label="Остановить"
-            onClick={() => controller.current?.abort()}
-          >
-            <Icon name="close" size={20} /> <span>Остановить</span>
-          </button>
-        ) : (
-          <button
-            key="send"
-            type="submit"
-            className="button"
-            aria-label="Отправить"
-            disabled={!prompt.trim() || exhausted || !usage}
-          >
-            <Icon name="arrow" size={20} /> <span>Отправить</span>
-          </button>
-        )}
-      </form>
-      <ContextMeter history={history} question={contextQuestion} limits={usage} />
+      <div className="assistant-footer">
+        <form className="assistant-composer" onSubmit={send}>
+          <label className="sr-only" htmlFor="assistant-prompt">
+            Ваш вопрос
+          </label>
+          <textarea
+            id="assistant-prompt"
+            ref={input}
+            value={prompt}
+            onChange={(event) => {
+              autoSubmit.current = false
+              setPrompt(event.target.value)
+            }}
+            placeholder={exhausted ? 'Лимит исчерпан' : 'Напишите вопрос…'}
+            rows={1}
+            maxLength={usage?.maxMessageCharacters ?? questionLimit}
+            readOnly={busy || exhausted}
+            onKeyDown={(event) => {
+              if (
+                event.key === 'Enter' &&
+                !event.shiftKey &&
+                !event.nativeEvent.isComposing &&
+                !window.matchMedia('(pointer: coarse)').matches
+              ) {
+                event.preventDefault()
+                event.currentTarget.form?.requestSubmit()
+              }
+            }}
+          />
+          {busy ? (
+            <button
+              key="stop"
+              type="button"
+              className="button button-secondary"
+              aria-label="Остановить"
+              onClick={() => controller.current?.abort()}
+            >
+              <Icon name="close" size={18} /> <span>Остановить</span>
+            </button>
+          ) : (
+            <button
+              key="send"
+              type="submit"
+              className="button"
+              aria-label="Отправить"
+              disabled={!prompt.trim() || exhausted || !usage}
+            >
+              <Icon name="arrow" size={18} /> <span>Отправить</span>
+            </button>
+          )}
+        </form>
+        <ContextMeter history={history} question={contextQuestion} limits={usage} />
+      </div>
     </section>
   )
 }
