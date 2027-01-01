@@ -2,10 +2,41 @@ import { useEffect, useRef } from 'react'
 import { FRAG, VERT } from './aurora-shaders'
 import { useTheme } from '../../theme/useTheme'
 
+// Цвета лент: тёмная и светлая темы. Шейдер рисует их без пересоздания WebGL-контекста.
+const DARK_COLORS = [
+  71 / 255,
+  85 / 255,
+  105 / 255,
+  100 / 255,
+  116 / 255,
+  139 / 255,
+  71 / 255,
+  85 / 255,
+  105 / 255,
+]
+const LIGHT_COLORS = [
+  122 / 255,
+  166 / 255,
+  199 / 255,
+  127 / 255,
+  200 / 255,
+  192 / 255,
+  140 / 255,
+  169 / 255,
+  198 / 255,
+]
+
 // AusJobix Aurora shader, rendered with native WebGL instead of its OGL wrapper.
 export function AmbientBackground() {
   const canvas = useRef<HTMLCanvasElement>(null)
   const { theme } = useTheme()
+  const themeRef = useRef(theme)
+  const applyThemeRef = useRef<((light: boolean) => void) | null>(null)
+
+  useEffect(() => {
+    themeRef.current = theme
+    applyThemeRef.current?.(theme === 'light')
+  }, [theme])
 
   useEffect(() => {
     const element = canvas.current
@@ -56,39 +87,22 @@ export function AmbientBackground() {
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
     gl.clearColor(0, 0, 0, 0)
+
     const time = gl.getUniformLocation(program, 'uTime')
     const resolution = gl.getUniformLocation(program, 'uResolution')
-    const colors =
-      theme === 'light'
-        ? [
-            122 / 255,
-            166 / 255,
-            199 / 255,
-            127 / 255,
-            200 / 255,
-            192 / 255,
-            140 / 255,
-            169 / 255,
-            198 / 255,
-          ]
-        : [
-            71 / 255,
-            85 / 255,
-            105 / 255,
-            100 / 255,
-            116 / 255,
-            139 / 255,
-            71 / 255,
-            85 / 255,
-            105 / 255,
-          ]
-    gl.uniform3fv(gl.getUniformLocation(program, 'uColorStops[0]'), colors)
-    gl.uniform1f(gl.getUniformLocation(program, 'uLightMode'), theme === 'light' ? 1 : 0)
+    const stops = gl.getUniformLocation(program, 'uColorStops[0]')
+    const lightMode = gl.getUniformLocation(program, 'uLightMode')
     gl.uniform1f(gl.getUniformLocation(program, 'uAmplitude'), 1.2)
     gl.uniform1f(gl.getUniformLocation(program, 'uBlend'), 0.6)
+
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     let frame = 0
     let lastDraw = 0
+
+    function applyTheme(light: boolean) {
+      gl!.uniform3fv(stops, light ? LIGHT_COLORS : DARK_COLORS)
+      gl!.uniform1f(lightMode, light ? 1 : 0)
+    }
 
     function draw(timestamp: number) {
       if (timestamp - lastDraw >= 1000 / 30 || motion.matches) {
@@ -99,6 +113,7 @@ export function AmbientBackground() {
       }
       if (!motion.matches && !document.hidden) frame = requestAnimationFrame(draw)
     }
+
     function resume() {
       cancelAnimationFrame(frame)
       if (!document.hidden) {
@@ -106,12 +121,19 @@ export function AmbientBackground() {
         draw(performance.now())
       }
     }
+
     function resize() {
       const ratio = Math.min(window.devicePixelRatio || 1, 1.5)
       element!.width = Math.round(element!.clientWidth * ratio)
       element!.height = Math.round(element!.clientHeight * ratio)
       gl!.viewport(0, 0, element!.width, element!.height)
       gl!.uniform2f(resolution, element!.width, element!.height)
+      resume()
+    }
+
+    applyTheme(themeRef.current === 'light')
+    applyThemeRef.current = (light) => {
+      applyTheme(light)
       resume()
     }
     const observer = new ResizeObserver(resize)
@@ -121,6 +143,7 @@ export function AmbientBackground() {
     resize()
 
     return () => {
+      applyThemeRef.current = null
       cancelAnimationFrame(frame)
       observer.disconnect()
       motion.removeEventListener('change', resume)
@@ -131,7 +154,7 @@ export function AmbientBackground() {
       gl.deleteShader(vertex)
       gl.deleteShader(fragment)
     }
-  }, [theme])
+  }, [])
 
   return (
     <div className="ambient-background" aria-hidden="true">

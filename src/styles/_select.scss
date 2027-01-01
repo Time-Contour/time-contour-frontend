@@ -1,24 +1,36 @@
 select {
   cursor: pointer;
   text-overflow: ellipsis;
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' stroke='%239ea5b4' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px;
   transition:
-    border-color 150ms ease-out,
-    box-shadow 150ms ease-out;
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+
   &:disabled {
-    opacity: 0.65;
-    cursor: default;
+    opacity: 0.62;
+    cursor: not-allowed;
   }
-  &:focus-visible {
-    outline: 2px solid var(--brand-green);
-    outline-offset: 2px;
-  }
+
   option {
     color: var(--text);
     background: var(--shell);
   }
 }
-:is(.tc, .project-context-bar) select:not(:disabled):hover {
-  border-color: color-mix(in srgb, var(--brand-green) 75%, var(--control-border));
+
+:root[data-theme='light'] select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' stroke='%235a6375' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.project-context-bar select:focus {
+  outline: none;
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 20%, transparent);
 }
 
 @supports (appearance: base-select) {
@@ -26,106 +38,116 @@ select {
   ::picker(select) {
     appearance: base-select;
   }
-  :is(.tc, .project-context-bar) select {
+
+  select {
     align-items: center;
-    gap: 12px;
-    padding-inline: 13px;
-    min-height: 44px;
-    border-radius: 12px;
-    line-height: 1.35;
-    &::picker-icon {
-      content: '';
-      width: 8px;
-      height: 8px;
-      flex: none;
-      margin: -4px 4px 0 auto;
-      border: solid currentColor;
-      border-width: 0 1.7px 1.7px 0;
-      transform: rotate(45deg);
-      color: var(--secondary);
-      transition: transform 170ms var(--ease-out);
-    }
-    &:open {
-      border-color: var(--brand-green);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-green) 16%, transparent);
-    }
-    &:open::picker-icon {
-      transform: translateY(4px) rotate(225deg);
-      color: var(--brand-green);
-    }
+    gap: 10px;
+    padding-right: 12px;
+    background-image: none !important;
   }
+
+  select::picker-icon {
+    content: '';
+    width: 7px;
+    height: 7px;
+    flex: none;
+    margin: -3px 4px 0 auto;
+    border: solid currentColor;
+    border-width: 0 1.6px 1.6px 0;
+    transform: rotate(45deg);
+    color: var(--muted);
+    transition: transform 170ms var(--ease-out);
+  }
+
+  select:open::picker-icon {
+    transform: translateY(3px) rotate(225deg);
+    color: var(--brand-green);
+  }
+
   ::picker(select) {
     margin-block: 6px;
     padding: 5px;
-    border-radius: 15px;
-    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--line-strong);
     color: var(--text);
-    background: color-mix(in srgb, var(--shell) 92%, var(--secondary));
-    box-shadow:
-      0 14px 36px rgb(0 0 0 / 24%),
-      0 2px 8px rgb(0 0 0 / 9%);
-    max-height: min(340px, 45dvh);
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(var(--blur-nav)) saturate(140%);
+    backdrop-filter: blur(var(--blur-nav)) saturate(140%);
+    box-shadow: var(--shadow-pop);
+    max-height: min(320px, 45dvh);
     max-width: calc(100vw - 24px);
     width: anchor-size(width);
     overflow-y: auto;
     overscroll-behavior: contain;
+    opacity: 1;
+    transform: none;
     transition:
       opacity 140ms ease-out,
       transform 170ms var(--ease-out);
+
     @starting-style {
       opacity: 0;
       transform: translateY(-3px);
     }
   }
-  :is(.tc, .project-context-bar) select option {
-    padding: 10px 12px;
+
+  select option {
+    padding: 9px 11px;
     font: inherit;
-    font-size: var(--font-body);
+    font-size: var(--font-small);
     line-height: 1.35;
     white-space: normal;
     overflow-wrap: anywhere;
-    min-height: 42px;
+    min-height: 40px;
     background: transparent;
-    border-radius: 10px;
-    gap: 10px;
+    border-radius: var(--radius-sm);
+    gap: 9px;
     cursor: pointer;
+
     &:hover,
     &:focus-visible {
       background: var(--accent-soft);
       outline: none;
     }
+
     &:checked {
       color: var(--icon-green);
       background: var(--icon-green-bg);
       font-weight: 600;
     }
+
     &:checked:focus-visible {
-      outline: 2px solid var(--brand-green);
+      outline: 2px solid var(--focus-ring);
       outline-offset: -2px;
     }
+
     &::checkmark {
       order: 1;
       margin-inline-start: auto;
       flex: none;
     }
+
     &:disabled {
       color: var(--muted);
       cursor: default;
     }
   }
 }
+
 @media (pointer: coarse), (max-width: 600px) {
-  :is(.tc, .project-context-bar) select {
+  :is(.tc, .project-context-bar, .field) select {
     font-size: 1rem;
   }
-  :is(.tc, .project-context-bar) select option {
-    min-height: 46px;
+
+  :is(.tc, .project-context-bar, .field) select option {
+    min-height: 44px;
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   select,
   ::picker(select),
-  :is(.tc, .project-context-bar) select::picker-icon {
+  select::picker-icon {
     transition: none;
   }
 }
