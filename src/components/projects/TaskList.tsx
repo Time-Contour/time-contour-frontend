@@ -3,6 +3,7 @@ import {
   ArrowRight,
   CalendarDays,
   CheckCheck,
+  CircleAlert,
   CircleDashed,
   CirclePause,
   Clock3,
@@ -26,11 +27,34 @@ const icons = {
   ACCEPTED: CheckCheck,
 }
 
+function initialsOf(name: string) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase()
+}
+
+function todayInZone(timezone: string) {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: timezone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date())
+  } catch {
+    return new Date().toISOString().slice(0, 10)
+  }
+}
+
 export function TaskStatus({ status }: { status: Task['status'] }) {
   const Icon = icons[status] ?? CircleDashed
   return (
     <span className="tc-status" data-status={status}>
-      <Icon aria-hidden size={15} />
+      <Icon aria-hidden size={14} />
       {statuses[status] ?? status}
     </span>
   )
@@ -48,7 +72,7 @@ export function TaskCode({ code }: { code: string }) {
 export function BackLink({ to, label }: { to: string; label: string }) {
   return (
     <Link className="tc-action tc-back" to={to}>
-      <ArrowLeft size={17} aria-hidden />
+      <ArrowLeft size={16} aria-hidden />
       {label}
     </Link>
   )
@@ -57,7 +81,7 @@ export function BackLink({ to, label }: { to: string; label: string }) {
 export function OpenLink({ to, title }: { to: string; title: string }) {
   return (
     <Link className="tc-action" to={to} aria-label={'Перейти к задаче «' + title + '»'}>
-      Перейти <ArrowRight size={16} aria-hidden />
+      Перейти <ArrowRight size={15} aria-hidden />
     </Link>
   )
 }
@@ -71,7 +95,7 @@ export function RelatedTask({
 }) {
   return (
     <Link className="tc-related" to={'/tasks/' + task.id}>
-      <Link2 aria-hidden size={18} />
+      <Link2 aria-hidden size={17} />
       <span>
         <small>
           {caption && caption + ' · '}
@@ -79,7 +103,7 @@ export function RelatedTask({
         </small>
         {task.title}
       </span>
-      <ArrowRight aria-hidden size={17} />
+      <ArrowRight aria-hidden size={16} />
     </Link>
   )
 }
@@ -95,6 +119,7 @@ export function TaskList({
 }) {
   const members = new Map(tree?.members.map((m) => [m.id, m.name]))
   const units = new Map(tree?.departments.map((d) => [d.id, d.name]))
+  const today = todayInZone(timezone)
   return (
     <div className="tc-list">
       <table aria-label="Список задач">
@@ -112,12 +137,28 @@ export function TaskList({
         <tbody>
           {items.map((t) => {
             const unit = units.get(t.departmentId)
+            const assignee = t.assigneeMemberId ? (members.get(t.assigneeMemberId) ?? '—') : null
+            const overdue =
+              Boolean(t.plannedEnd) &&
+              t.plannedEnd < today &&
+              t.status !== 'COMPLETED' &&
+              t.status !== 'ACCEPTED'
             return (
-              <tr key={t.id} className="tc-page-item">
+              <tr
+                key={t.id}
+                className="tc-page-item"
+                data-status={t.status}
+                data-overdue={overdue ? 'true' : undefined}
+              >
                 <th scope="row">
-                  <small>
+                  <small className="task-meta">
                     <TaskCode code={t.code} />
-                    {unit && ' · ' + unit}
+                    {unit && (
+                      <>
+                        {' · '}
+                        <span>{unit}</span>
+                      </>
+                    )}
                   </small>
                   <strong>{t.title}</strong>
                   <small className="task-created">
@@ -128,16 +169,32 @@ export function TaskList({
                   <TaskStatus status={t.status} />
                 </td>
                 <td className="tc-assignee">
-                  <span>
-                    <UserRound size={15} aria-hidden />
-                    {t.assigneeMemberId ? (members.get(t.assigneeMemberId) ?? '—') : 'Не назначен'}
+                  <span className="tc-assignee-name">
+                    {assignee ? (
+                      <>
+                        <span className="avatar avatar-tiny" aria-hidden="true">
+                          {initialsOf(assignee)}
+                        </span>
+                        <span>{assignee}</span>
+                      </>
+                    ) : (
+                      <>
+                        <UserRound size={14} aria-hidden />
+                        <span>Не назначен</span>
+                      </>
+                    )}
                   </span>
                 </td>
-                <td className="tc-due">
+                <td className={`tc-due${overdue ? ' is-overdue' : ''}`}>
                   <time dateTime={t.plannedEnd}>
-                    <CalendarDays size={15} aria-hidden />
+                    <CalendarDays size={14} aria-hidden />
                     {date(t.plannedEnd)}
                   </time>
+                  {overdue && (
+                    <span className="tc-overdue">
+                      <CircleAlert size={13} aria-hidden /> Просрочен
+                    </span>
+                  )}
                 </td>
                 <td className="tc-go">
                   <OpenLink to={'/tasks/' + t.id} title={t.title} />

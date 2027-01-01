@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Plus, Search, UsersRound } from 'lucide-react'
 import { useAppLayout } from '../../layouts/useAppLayout'
 import { useProjectPath, useResource, useMutation } from '../../hooks/useWorkspace'
 import { type Tree, type Department, type Member, type Person, query } from '../../api/workspace'
@@ -12,13 +13,19 @@ import {
 } from '../../components/projects/Workspace'
 import { Button } from '../../components/ui/Button'
 import { CandidatePicker } from './CandidatePicker'
+import { usePresence } from '../../hooks/usePresence'
 
-type EditorProps = { close: () => void; done: () => void }
-function UnitEditor({ unit, close, done }: EditorProps & { unit?: Department }) {
+type EditorProps = { close: () => void; done: () => void; closing?: boolean }
+function UnitEditor({ unit, close, done, closing }: EditorProps & { unit?: Department }) {
   const action = useMutation()
   const url = useProjectPath() + '/departments' + (unit ? '/' + unit.id : '')
   return (
-    <Dialog title={unit ? 'Изменить отдел' : 'Новый отдел'} close={close} busy={action.pending}>
+    <Dialog
+      title={unit ? 'Изменить отдел' : 'Новый отдел'}
+      close={close}
+      busy={action.pending}
+      closing={closing}
+    >
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -72,6 +79,7 @@ function MemberEditor({
   replace,
   close,
   done,
+  closing,
 }: EditorProps & { tree: Tree; target?: Member; replace?: boolean }) {
   const path = useProjectPath()
   const { notify } = useAppLayout()
@@ -104,6 +112,8 @@ function MemberEditor({
       }
       close={close}
       busy={action.pending}
+      closing={closing}
+      wide
     >
       <form
         onSubmit={(e) => {
@@ -247,6 +257,7 @@ function Structure() {
   const resource = useResource<Tree>(path + '/organization')
   const { reloadProjects } = useAppLayout()
   const [editor, edit] = useState<Editor>()
+  const editorPresence = usePresence(Boolean(editor))
   const [search, filter] = useState('')
   const [expanded, toggle] = useState(true)
   const tree = resource.data
@@ -336,32 +347,41 @@ function Structure() {
     )
   }
   return (
-    <div className="tc-stack">
-      <div className="tc-row">
-        <input
-          type="search"
-          aria-label="Найти участника или отдел"
-          placeholder="Поиск в команде"
-          value={search}
-          onChange={(e) => filter(e.target.value)}
-        />
-        {tree.manageDepartments && (
-          <Button secondary onClick={() => edit({ kind: 'unit' })}>
-            Новый отдел
-          </Button>
-        )}
-        {!!tree.roles.length && (
-          <Button onClick={() => edit({ kind: 'member' })}>Добавить участника</Button>
-        )}
+    <div className="tc-stack organization-page">
+      <div className="organization-toolbar">
+        <label className="search-field organization-search">
+          <Search size={17} aria-hidden />
+          <input
+            type="search"
+            aria-label="Найти участника или отдел"
+            placeholder="Поиск в команде"
+            value={search}
+            onChange={(e) => filter(e.target.value)}
+          />
+        </label>
+        <div className="organization-toolbar-actions">
+          {tree.manageDepartments && (
+            <Button secondary onClick={() => edit({ kind: 'unit' })}>
+              <Plus size={16} aria-hidden /> Новый отдел
+            </Button>
+          )}
+          {!!tree.roles.length && (
+            <Button onClick={() => edit({ kind: 'member' })}>
+              <Plus size={16} aria-hidden /> Добавить участника
+            </Button>
+          )}
+        </div>
       </div>
       <Load state={resource} />
-      <div className="tc-row">
-        <span>Участников · {tree.members.length}</span>
+      <div className="organization-summary">
+        <span className="organization-count">
+          <UsersRound size={16} aria-hidden /> Участников · {tree.members.length}
+        </span>
         <Button secondary disabled={!!text} onClick={() => toggle(!expanded)}>
           {expanded ? 'Свернуть всё' : 'Раскрыть всё'}
         </Button>
       </div>
-      <section className="panel tc-card">
+      <section className="panel tc-card org-tree">
         {groups.get('')?.map((m) => branch(m)) ?? <p>Руководитель проекта не назначен</p>}
         <ExpandableList
           key={text}
@@ -397,14 +417,17 @@ function Structure() {
         {!tree.departments.length && <p>В проекте пока нет отделов.</p>}
         {text && <p className="tc-no-result">Совпадений нет</p>}
       </section>
-      {editor?.kind === 'unit' && <UnitEditor unit={editor.unit} close={close} done={done} />}
-      {editor?.kind === 'member' && (
+      {editorPresence.mounted && editor?.kind === 'unit' && (
+        <UnitEditor unit={editor.unit} close={close} done={done} closing={editorPresence.closing} />
+      )}
+      {editorPresence.mounted && editor?.kind === 'member' && (
         <MemberEditor
           tree={tree}
           target={editor.member}
           replace={editor.replace}
           close={close}
           done={done}
+          closing={editorPresence.closing}
         />
       )}
     </div>

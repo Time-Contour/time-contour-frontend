@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CalendarDays, Check, ChevronRight, FileText, Plus, Search, X } from 'lucide-react'
+import { CalendarDays, Check, ChevronRight, FileText, Pencil, Plus, Search, X } from 'lucide-react'
 import { date, query, states, type Feed, type PageResult, type Task } from '../../api/workspace'
 import { useAppLayout } from '../../layouts/useAppLayout'
 import { useDebounce, useMutation, useProjectPath, useResource } from '../../hooks/useWorkspace'
@@ -8,6 +8,7 @@ import { Button } from '../../components/ui/Button'
 import { Dialog, Load, LoadMore, Submit, Workspace } from '../../components/projects/Workspace'
 import { RelatedTask, TaskCode } from '../../components/projects/TaskList'
 import { AnalysisStatus } from '../../components/projects/AnalysisStatus'
+import { usePresence } from '../../hooks/usePresence'
 
 type LinkedTask = Pick<Task, 'id' | 'code' | 'title'> & { readable: boolean }
 type ShiftReport = {
@@ -50,8 +51,8 @@ function ReportTaskPicker({
   const list = usePagedResource<Feed>(path + '/tasks' + query({ q: stable }))
   const ids = new Set(selected.map((task) => task.id))
   return (
-    <div className="candidate-picker">
-      <div className="tc-row">
+    <div className="candidate-picker report-picker">
+      <div className="tc-row report-picker-head">
         <strong>Задачи смены</strong>
         <span className="table-count">{selected.length}</span>
       </div>
@@ -68,13 +69,13 @@ function ReportTaskPicker({
               <span>
                 <TaskCode code={task.code} /> {task.title}
               </span>
-              <X size={15} aria-hidden />
+              <X size={14} aria-hidden />
             </button>
           ))}
         </div>
       )}
       <div className="candidate-search">
-        <Search size={18} aria-hidden />
+        <Search size={17} aria-hidden />
         <input
           type="search"
           aria-label="Найти задачу"
@@ -106,7 +107,7 @@ function ReportTaskPicker({
                 }
               >
                 <span className="candidate-avatar">
-                  <FileText size={17} aria-hidden />
+                  <FileText size={16} aria-hidden />
                 </span>
                 <span className="candidate-identity">
                   <small>
@@ -134,10 +135,12 @@ function ReportEditor({
   detail,
   close,
   done,
+  closing,
 }: {
   detail?: ReportDetail
   close: () => void
   done: (id: string) => void
+  closing?: boolean
 }) {
   const path = useProjectPath()
   const { selectedProject, notify } = useAppLayout()
@@ -152,8 +155,11 @@ function ReportEditor({
       title={report ? 'Редактировать отчёт' : 'Новый сменный отчёт'}
       close={close}
       busy={action.pending}
+      closing={closing}
+      wide
     >
       <form
+        className="report-form"
         onSubmit={(event) => {
           event.preventDefault()
           if (!tasks.length) {
@@ -178,7 +184,7 @@ function ReportEditor({
           )
         }}
       >
-        <label>
+        <label className="field">
           Дата смены
           <input
             type="date"
@@ -189,7 +195,7 @@ function ReportEditor({
             onChange={(event) => setReportDate(event.target.value)}
           />
         </label>
-        <label>
+        <label className="field">
           Описание смены
           <textarea
             required
@@ -201,21 +207,35 @@ function ReportEditor({
           />
         </label>
         <ReportTaskPicker selected={tasks} onChange={setTasks} />
-        <Submit state={action} label="Сохранить отчёт" />
+        <div className="report-form-actions">
+          <Submit state={action} label="Сохранить отчёт" />
+        </div>
       </form>
     </Dialog>
   )
 }
 
-function ReportCard({ id, close, saved }: { id: string; close: () => void; saved: () => void }) {
+function ReportCard({
+  id,
+  close,
+  saved,
+  closing,
+}: {
+  id: string
+  close: () => void
+  saved: () => void
+  closing?: boolean
+}) {
   const path = useProjectPath()
   const resource = useResource<ReportDetail>(path + '/reports/' + id)
   const [editing, setEditing] = useState(false)
+  const editingPresence = usePresence(editing)
   const detail = resource.data
-  if (editing && detail)
+  if ((editing || editingPresence.mounted) && detail)
     return (
       <ReportEditor
         detail={detail}
+        closing={editingPresence.closing}
         close={() => setEditing(false)}
         done={() => {
           setEditing(false)
@@ -225,17 +245,22 @@ function ReportCard({ id, close, saved }: { id: string; close: () => void; saved
       />
     )
   return (
-    <Dialog title="Сменный отчёт" close={close}>
+    <Dialog title="Сменный отчёт" close={close} closing={closing}>
       <Load state={resource} />
       {detail && (
-        <div className="tc-stack">
+        <div className="tc-stack report-detail">
           <div className="report-detail-heading">
-            <h2>{date(detail.report.reportDate)}</h2>
-            <small>{detail.report.authorName}</small>
+            <span className="report-date-icon">
+              <CalendarDays size={19} aria-hidden />
+            </span>
+            <div>
+              <h2>{date(detail.report.reportDate)}</h2>
+              <small>{detail.report.authorName}</small>
+            </div>
             <AnalysisStatus status={detail.report.aiStatus} />
           </div>
           <p className="report-description">{detail.report.description}</p>
-          <div className="tc-stack">
+          <div className="report-detail-tasks">
             <strong>Связанные задачи</strong>
             {detail.tasks.map((task) => (
               <RelatedTask key={task.id} task={task} />
@@ -243,7 +268,11 @@ function ReportCard({ id, close, saved }: { id: string; close: () => void; saved
             {!detail.tasks.length && <small>Нет доступных задач</small>}
           </div>
           {detail.report.editable && (
-            <Button onClick={() => setEditing(true)}>Редактировать</Button>
+            <div className="report-detail-actions">
+              <Button onClick={() => setEditing(true)}>
+                <Pencil size={15} aria-hidden /> Редактировать
+              </Button>
+            </div>
           )}
         </div>
       )}
@@ -258,13 +287,18 @@ function ReportList() {
     selectedProject?.memberId ? path + '/reports' : null,
   )
   const [editor, setEditor] = useState<Editor>()
+  const editorPresence = usePresence(Boolean(editor))
   if (!selectedProject?.memberId)
-    return <p className="panel tc-card">Отчёты доступны участникам проекта.</p>
+    return <p className="panel tc-card reports-unavailable">Отчёты доступны участникам проекта.</p>
   return (
-    <div className="tc-stack">
-      <div className="tc-row">
+    <div className="tc-stack reports-page">
+      <div className="reports-toolbar">
+        <div>
+          <h2>Сменные отчёты</h2>
+          <p>Объём работ, задачи смены и результаты AI-анализа.</p>
+        </div>
         <Button onClick={() => setEditor({ kind: 'new' })}>
-          <Plus size={17} aria-hidden /> Создать отчёт
+          <Plus size={16} aria-hidden /> Создать отчёт
         </Button>
       </div>
       <Load state={reports} />
@@ -272,12 +306,14 @@ function ReportList() {
         <section className="panel tc-card report-list">
           {reports.data.items.length ? (
             <>
-              <strong>
-                {selectedProject.role === 'PROJECT_MANAGER' ? 'Все отчёты проекта' : 'Мои отчёты'}{' '}
+              <div className="report-list-head">
+                <strong>
+                  {selectedProject.role === 'PROJECT_MANAGER' ? 'Все отчёты проекта' : 'Мои отчёты'}
+                </strong>
                 <span className="table-count">
                   {reports.data.items.length} из {reports.data.total}
                 </span>
-              </strong>
+              </div>
               <div className="report-list-heading" aria-hidden>
                 <span>Дата и автор</span>
                 <span>AI-анализ</span>
@@ -287,10 +323,12 @@ function ReportList() {
                 <div className="report-list-row tc-page-item" key={report.id}>
                   <div className="report-list-title">
                     <span className="report-date-icon">
-                      <CalendarDays size={20} aria-hidden />
+                      <CalendarDays size={19} aria-hidden />
                     </span>
                     <div>
-                      <strong>{date(report.reportDate)}</strong>
+                      <strong>
+                        <time dateTime={report.reportDate}>{date(report.reportDate)}</time>
+                      </strong>
                       <small>{report.authorName}</small>
                     </div>
                   </div>
@@ -300,16 +338,19 @@ function ReportList() {
                     className="tc-action"
                     onClick={() => setEditor({ kind: 'detail', id: report.id })}
                   >
-                    Открыть <ChevronRight size={17} aria-hidden />
+                    Открыть <ChevronRight size={16} aria-hidden />
                   </button>
                 </div>
               ))}
               <LoadMore {...reports} />
             </>
           ) : (
-            <div className="empty-section">
-              <FileText size={28} aria-hidden />
+            <div className="empty-section reports-empty">
+              <span className="empty-icon">
+                <FileText size={24} aria-hidden />
+              </span>
               <h2>Пока нет отчётов</h2>
+              <p>Создайте первый отчёт, чтобы зафиксировать работы за смену.</p>
               <Button secondary onClick={() => setEditor({ kind: 'new' })}>
                 Создать первый отчёт
               </Button>
@@ -317,8 +358,9 @@ function ReportList() {
           )}
         </section>
       )}
-      {editor?.kind === 'new' && (
+      {editorPresence.mounted && editor?.kind === 'new' && (
         <ReportEditor
+          closing={editorPresence.closing}
           close={() => setEditor(undefined)}
           done={(id) => {
             reports.reload()
@@ -326,8 +368,13 @@ function ReportList() {
           }}
         />
       )}
-      {editor?.kind === 'detail' && (
-        <ReportCard id={editor.id} close={() => setEditor(undefined)} saved={reports.reload} />
+      {editorPresence.mounted && editor?.kind === 'detail' && (
+        <ReportCard
+          id={editor.id}
+          closing={editorPresence.closing}
+          close={() => setEditor(undefined)}
+          saved={reports.reload}
+        />
       )}
     </div>
   )

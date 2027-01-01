@@ -73,12 +73,14 @@ export function TaskEditor({
   allowed,
   close,
   done,
+  closing,
 }: {
   task?: Task
   tree: Tree
   allowed: string[]
   close: () => void
   done: (id: string) => void
+  closing?: boolean
 }) {
   const path = useProjectPath()
   const action = useMutation()
@@ -88,7 +90,12 @@ export function TaskEditor({
   const actor = tree.members.find((member) => member.id === tree.memberId)
   const departments = tree.departments.filter((department) => allowed.includes(department.id))
   return (
-    <Dialog title={task ? 'Изменить задачу' : 'Новая задача'} close={close} busy={action.pending}>
+    <Dialog
+      title={task ? 'Изменить задачу' : 'Новая задача'}
+      close={close}
+      busy={action.pending}
+      closing={closing}
+    >
       <form
         onSubmit={(e) => {
           e.preventDefault()

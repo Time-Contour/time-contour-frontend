@@ -11,7 +11,7 @@ import {
 } from '../../hooks/useWorkspace'
 import { HomeAssistant } from './HomeAssistant'
 import { ProjectDashboard } from './ProjectDashboard'
-import { Network, FileText } from 'lucide-react'
+import { CalendarDays, FileText, MapPin, Network } from 'lucide-react'
 import {
   date,
   query,
@@ -24,13 +24,14 @@ import { CandidatePicker } from '../projects/CandidatePicker'
 import { Button } from '../../components/ui/Button'
 import { Workspace, Load, LoadMore, Dialog, Submit } from '../../components/projects/Workspace'
 import { roleLabels, type ProjectView } from '../../api/construction'
+import { usePresence } from '../../hooks/usePresence'
 
-function NewProject({ close }: { close: () => void }) {
+function NewProject({ close, closing }: { close: () => void; closing?: boolean }) {
   const [person, pick] = useState<Person | null>(null)
   const { reloadProjects, selectProject } = useAppLayout()
   const action = useMutation()
   return (
-    <Dialog title="Создать проект" close={close} busy={action.pending}>
+    <Dialog title="Создать проект" close={close} busy={action.pending} closing={closing}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -93,28 +94,37 @@ function NewProject({ close }: { close: () => void }) {
 function ProjectIdentity({ project: p }: { project: ProjectView }) {
   return (
     <section className="panel tc-card project-identity">
-      <div className="tc-row">
-        <h2>{p.name}</h2>
-        <span className="muted">{p.code}</span>
+      <div className="project-identity-head">
+        <div className="project-identity-title">
+          <h2>{p.name}</h2>
+          <span className="project-code">{p.code}</span>
+        </div>
+        {p.location && (
+          <p className="project-location">
+            <MapPin size={15} aria-hidden /> {p.location}
+          </p>
+        )}
       </div>
-      {p.location && <p>{p.location}</p>}
       {p.description && (
         <details className="tc-project-description">
           <summary>Описание проекта</summary>
           <p>{p.description}</p>
         </details>
       )}
-      <small>
-        {date(p.planStartDate)} — {date(p.planEndDate)} · {p.timezone}
-      </small>
+      <div className="project-identity-meta">
+        <span>
+          <CalendarDays size={15} aria-hidden /> {date(p.planStartDate)} — {date(p.planEndDate)}
+        </span>
+        <span className="project-timezone">{p.timezone}</span>
+      </div>
       <nav className="tc-shortcuts" aria-label="Разделы проекта">
         {p.role && (
           <Link className="tc-action" to="/reports">
-            <FileText size={17} aria-hidden /> Отчёты
+            <FileText size={16} aria-hidden /> Отчёты
           </Link>
         )}
         <Link className="tc-action" to="/organization">
-          <Network size={17} aria-hidden />
+          <Network size={16} aria-hidden />
           Структура проекта
         </Link>
       </nav>
@@ -146,19 +156,22 @@ function Overview() {
 export function HomePage() {
   const { user, projectTotal, selectProject, selectedProject } = useAppLayout()
   const [open, set] = useState(false)
+  const newProjectPresence = usePresence(open)
   const [q, search] = useState('')
   const stable = useDebounce(q)
   const projects = usePagedResource<PageResult<ProjectView>>(
     projectTotal > 1 ? projectsPath + query({ q: stable }) : null,
   )
   return (
-    <div className="tc tc-stack">
+    <div className="tc tc-stack home-page">
       {user?.roleNames?.includes('ADMIN') && (
-        <div>
+        <div className="home-toolbar">
           <Button onClick={() => set(true)}>Создать проект</Button>
         </div>
       )}
-      {open && <NewProject close={() => set(false)} />}
+      {newProjectPresence.mounted && (
+        <NewProject close={() => set(false)} closing={newProjectPresence.closing} />
+      )}
       <div className="tc-stack overview-tools">
         <HomeAssistant />
         {selectedProject && <ProjectIdentity project={selectedProject} />}
@@ -167,9 +180,10 @@ export function HomePage() {
         <Overview />
       </Workspace>
       {projectTotal > 1 && (
-        <section className="panel tc-card">
+        <section className="panel tc-card project-list-panel">
           <h2>Проекты</h2>
           <input
+            className="project-search-input"
             aria-label="Найти проект"
             placeholder="Название или код"
             type="search"

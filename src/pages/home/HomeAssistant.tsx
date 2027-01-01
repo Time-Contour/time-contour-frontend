@@ -59,15 +59,18 @@ export function HomeAssistant() {
           }}
         />
       </div>
-      <button
-        type="submit"
-        className="home-send"
-        aria-label="Отправить вопрос"
-        disabled={!question.trim()}
-      >
-        <span>Отправить</span>
-        <ArrowUp size={19} aria-hidden />
-      </button>
+      <div className="home-assistant-footer">
+        <span className="home-assistant-hint">Enter — отправить · Shift+Enter — новая строка</span>
+        <button
+          type="submit"
+          className="home-send"
+          aria-label="Отправить вопрос"
+          disabled={!question.trim()}
+        >
+          <span>Отправить</span>
+          <ArrowUp size={17} aria-hidden />
+        </button>
+      </div>
     </form>
   )
 }
